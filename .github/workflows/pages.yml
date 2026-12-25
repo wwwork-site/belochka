@@ -30,6 +30,7 @@ jobs:
           mv Godot_v4.5.1-stable_linux.x86_64 godot
           chmod +x godot
           touch _sc_
+          mkdir -p editor_data/export_templates/4.5.1.stable
           unzip -qj templates.tpz 'templates/web_nothreads_*.zip' -d editor_data/export_templates/4.5.1.stable
           echo "$PWD" >> "$GITHUB_PATH"
       - name: Import, test and export
