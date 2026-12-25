@@ -1,0 +1,26 @@
+; Acorn Rush — Godot 4.4+
+config_version=5
+[application]
+config/name="Acorn Rush"
+run/main_scene="res://scenes/level/Level.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/icon="res://assets/sprites/nut.svg"
+[autoload]
+Audio="*res://scripts/systems/audio.gd"
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/handheld/orientation=0
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.07, 0.17, 0.19, 1)
+textures/default_filters/use_nearest_mipmap_filter=false
+[physics]
+common/physics_ticks_per_second=120
+[debug]
+gdscript/warnings/untyped_declaration=0

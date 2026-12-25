@@ -1,0 +1,33 @@
+PASS: Player rests on terrain
+PASS: Full running speed within 125 ms
+PASS: Fast full direction reversal
+PASS: Ground jump launches immediately
+PASS: Jump apex within designed 125–145 px band
+PASS: Tail glide lasts 0.7–0.875 s
+PASS: Glide expires and player lands
+PASS: Coyote jump works after leaving a ledge
+PASS: Buffered jump fires on landing
+PASS: Wall contact enters cling
+PASS: Wall jump gives a decisive upward/outward impulse
+PASS: Cling expires instead of allowing infinite wall hold
+PASS: Damage removes one of three hearts; i-frames block repeat hits
+PASS: Damage applies away/up knockback
+PASS: Three valid hits cause death
+PASS: Enemy stomp bounces squirrel
+PASS: Fox stuns / beetle dies
+PASS: Enemy stomp bounces squirrel
+PASS: Fox stuns / beetle dies
+PASS: Fox recovers after two seconds
+PASS: Moving platform carries the player without drift
+PASS: Level contains exactly 20 nuts
+PASS: Level contains six beetles and three foxes
+PASS: HUD starts with exactly three hearts
+PASS: Nut pickup is counted once
+PASS: Pause freezes gameplay
+PASS: Resume restores gameplay
+PASS: Finish animation reaches result screen
+PASS: Finish locks controls and puts squirrel inside hollow
+PASS: Restart resets hearts, all nuts, and level state
+PASS: Restart resumes immediately from the beginning
+PASS: Death automatically reloads the entire level
+RESULT: 32/32 checks passed

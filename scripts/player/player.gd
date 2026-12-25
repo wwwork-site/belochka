@@ -1,0 +1,162 @@
+class_name Squirrel
+extends CharacterBody2D
+
+signal health_changed(value: int)
+signal died
+signal feedback(at: Vector2, kind: String)
+
+@export var run_speed: float = 440.0
+@export var acceleration: float = 4200.0
+@export var air_acceleration: float = 3100.0
+@export var gravity: float = 1900.0
+@export var jump_speed: float = 720.0
+@export var coyote_duration: float = 0.11
+@export var buffer_duration: float = 0.13
+@export var glide_duration: float = 0.85
+@export var cling_duration: float = 0.65
+
+var health: int = 3
+var facing: float = 1.0
+var state: String = "idle"
+var locked: bool = false
+var dead: bool = false
+var previous_feet: float = 0.0
+var invulnerability: float = 0.0
+var glide_left: float = 0.85
+var cling_left: float = 0.65
+var coyote: float = 0.0
+var jump_buffer: float = 0.0
+var input_lock: float = 0.0
+var wall_normal: float = 0.0
+var wall_grace: float = 0.0
+var wall_detach: float = 0.0
+var squash: Vector2 = Vector2.ONE
+var dust_clock: float = 0.0
+@onready var art: Node2D = $Visual
+
+func _ready() -> void:
+	add_to_group("player")
+	floor_snap_length = 8.0
+	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_ADD_UPWARD_VELOCITY
+
+func _physics_process(dt: float) -> void:
+	previous_feet = global_position.y
+	invulnerability = maxf(0.0, invulnerability - dt)
+	input_lock = maxf(0.0, input_lock - dt)
+	wall_detach = maxf(0.0, wall_detach - dt)
+	wall_grace = maxf(0.0, wall_grace - dt)
+	squash = squash.lerp(Vector2.ONE, 1.0 - exp(-14.0 * dt))
+	if locked:
+		art.queue_redraw()
+		return
+	var axis: float = Input.get_axis("move_left", "move_right")
+	var grounded: bool = is_on_floor()
+	var was_falling: float = velocity.y
+	if grounded:
+		coyote = coyote_duration
+		glide_left = glide_duration
+		cling_left = cling_duration
+	else:
+		coyote = maxf(0.0, coyote - dt)
+	jump_buffer = maxf(0.0, jump_buffer - dt)
+	if Input.is_action_just_pressed("jump"):
+		jump_buffer = buffer_duration
+	if absf(axis) > 0.1 and input_lock <= 0.0:
+		facing = signf(axis)
+	if input_lock <= 0.0:
+		velocity.x = move_toward(velocity.x, axis * run_speed, (acceleration if grounded else air_acceleration) * dt)
+	var touching: bool = is_on_wall_only() and wall_detach <= 0.0
+	if touching:
+		wall_normal = get_wall_normal().x
+		wall_grace = 0.10
+	var clinging: bool = touching and axis * wall_normal < -0.1 and cling_left > 0.0 and velocity.y >= 0.0
+	if clinging:
+		cling_left = maxf(0.0, cling_left - dt)
+		velocity.y = minf(velocity.y + gravity * dt * 0.15, 45.0)
+		state = "cling"
+	else:
+		velocity.y = minf(velocity.y + gravity * dt, 1050.0)
+		state = "jump" if velocity.y < 0.0 else "fall"
+	if jump_buffer > 0.0:
+		if coyote > 0.0:
+			velocity.y = -jump_speed
+			coyote = 0.0
+			jump_buffer = 0.0
+			grounded = false
+			squash = Vector2(0.85, 1.16)
+			Audio.play_sfx("jump")
+			feedback.emit(global_position, "jump")
+		elif wall_grace > 0.0:
+			velocity = Vector2(wall_normal * 510.0, -740.0)
+			facing = wall_normal
+			input_lock = 0.15
+			wall_detach = 0.20
+			wall_grace = 0.0
+			jump_buffer = 0.0
+			state = "wall_jump"
+			squash = Vector2(0.76, 1.22)
+			Audio.play_sfx("wall_jump")
+			feedback.emit(global_position + Vector2(-wall_normal * 22, -30), "wall")
+	if Input.is_action_just_released("jump") and velocity.y < -270.0:
+		velocity.y *= 0.57
+	var gliding: bool = not grounded and not clinging and velocity.y > 45.0 and Input.is_action_pressed("jump") and glide_left > 0.0 and jump_buffer <= 0.0
+	if gliding:
+		if state != "glide" and glide_left == glide_duration:
+			Audio.play_sfx("glide")
+		glide_left = maxf(0.0, glide_left - dt)
+		velocity.y = move_toward(velocity.y, 130.0, 5500.0 * dt)
+		state = "glide"
+	if wall_detach > 0.0 and velocity.y < 0.0:
+		state = "wall_jump"
+	move_and_slide()
+	if is_on_floor():
+		state = "run" if absf(velocity.x) > 30.0 else "idle"
+		if not grounded and was_falling > 180.0:
+			squash = Vector2(1.21, 0.80)
+			Audio.play_sfx("land")
+			feedback.emit(global_position, "land")
+		dust_clock -= dt
+		if state == "run" and dust_clock <= 0.0:
+			dust_clock = 0.12
+			feedback.emit(global_position, "step")
+	if invulnerability > 0.0:
+		art.modulate.a = 0.38 if sin(invulnerability * 44.0) > 0.0 else 1.0
+	else:
+		art.modulate.a = 1.0
+	if global_position.y > 1060.0:
+		die()
+
+func bounce() -> void:
+	velocity.y = -560.0
+	coyote = 0.0
+	glide_left = maxf(glide_left, 0.4)
+	squash = Vector2(0.82, 1.20)
+
+func hurt(source_x: float) -> void:
+	if locked or invulnerability > 0.0:
+		return
+	health -= 1
+	health_changed.emit(health)
+	feedback.emit(global_position + Vector2(0, -30), "hurt")
+	if health <= 0:
+		die()
+		return
+	Audio.play_sfx("hurt")
+	invulnerability = 1.35
+	input_lock = 0.23
+	wall_detach = 0.23
+	var push: float = signf(global_position.x - source_x)
+	if push == 0.0:
+		push = -facing
+	velocity = Vector2(push * 350.0, -360.0)
+	squash = Vector2(1.18, 0.83)
+
+func die() -> void:
+	if dead or locked:
+		return
+	dead = true
+	locked = true
+	state = "dead"
+	Audio.play_sfx("death")
+	feedback.emit(global_position + Vector2(0, -30), "hurt")
+	died.emit()
