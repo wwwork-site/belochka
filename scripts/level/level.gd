@@ -40,6 +40,7 @@ func begin() -> void:
 func on_nut(at: Vector2) -> void:
 	nuts += 1
 	hud.set_nuts(nuts)
+	player.nut_collected.emit()
 	effects.burst(at,"nut")
 
 func on_feedback(at: Vector2, kind: String) -> void:

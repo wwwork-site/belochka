@@ -4,6 +4,7 @@ extends Node2D
 const ACTIONS := [&"move_left", &"move_right", &"jump"]
 const ARROWS := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP]
 var fingers := {}
+var tracking := {}
 var centers: Array[Vector2] = []
 
 func _ready() -> void:
@@ -20,6 +21,7 @@ func clear() -> void:
 	for action in fingers.values():
 		Input.action_release(action)
 	fingers.clear()
+	tracking.clear()
 	queue_redraw()
 
 func _exit_tree() -> void:
@@ -30,7 +32,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		update_finger(event.index, event.position, event.pressed and not event.canceled)
-	elif event is InputEventScreenDrag and fingers.has(event.index):
+		if fingers.has(event.index):
+			tracking[event.index] = true
+		else:
+			tracking.erase(event.index)
+	elif event is InputEventScreenDrag and tracking.has(event.index):
 		update_finger(event.index, event.position, true)
 
 func update_finger(id: int, point: Vector2, down: bool) -> void:
@@ -43,6 +49,12 @@ func update_finger(id: int, point: Vector2, down: bool) -> void:
 				distance = d
 				next = i
 	var previous: StringName = fingers.get(id, &"")
+	# Let a resting thumb drift. Require a deliberate slide across the seam.
+	if down and previous != &"":
+		var old := ACTIONS.find(previous)
+		var drift := point.distance_to(centers[old])
+		if drift < 155.0 and (next < 0 or drift < distance + 22.0):
+			return
 	if next >= 0 and previous == ACTIONS[next]:
 		return
 	fingers.erase(id)

@@ -1,6 +1,7 @@
 class_name Squirrel
 extends CharacterBody2D
 
+signal nut_collected
 signal health_changed(value: int)
 signal died
 signal feedback(at: Vector2, kind: String)
@@ -10,8 +11,8 @@ signal feedback(at: Vector2, kind: String)
 @export var air_acceleration: float = 3100.0
 @export var gravity: float = 1900.0
 @export var jump_speed: float = 720.0
-@export var coyote_duration: float = 0.11
-@export var buffer_duration: float = 0.13
+@export var coyote_duration: float = 0.13
+@export var buffer_duration: float = 0.15
 @export var glide_duration: float = 0.85
 @export var cling_duration: float = 0.65
 
@@ -51,7 +52,7 @@ func _physics_process(dt: float) -> void:
 		return
 	var axis: float = Input.get_axis("move_left", "move_right")
 	var grounded: bool = is_on_floor()
-	var was_falling: float = velocity.y
+
 	if grounded:
 		coyote = coyote_duration
 		glide_left = glide_duration
@@ -64,7 +65,11 @@ func _physics_process(dt: float) -> void:
 	if absf(axis) > 0.1 and input_lock <= 0.0:
 		facing = signf(axis)
 	if input_lock <= 0.0:
-		velocity.x = move_toward(velocity.x, axis * run_speed, (acceleration if grounded else air_acceleration) * dt)
+		var rate := acceleration if grounded else air_acceleration
+		# Extra grip only while shedding momentum. Keep launch speed and air control.
+		if grounded and axis * velocity.x <= 0.0:
+			rate *= 1.30 if axis != 0.0 else 1.22
+		velocity.x = move_toward(velocity.x, axis * run_speed, rate * dt)
 	var touching: bool = is_on_wall_only() and wall_detach <= 0.0
 	if touching:
 		wall_normal = get_wall_normal().x
@@ -79,6 +84,7 @@ func _physics_process(dt: float) -> void:
 		state = "jump" if velocity.y < 0.0 else "fall"
 	if jump_buffer > 0.0:
 		if coyote > 0.0:
+			state = "jump"
 			velocity.y = -jump_speed
 			coyote = 0.0
 			jump_buffer = 0.0
@@ -101,20 +107,24 @@ func _physics_process(dt: float) -> void:
 		velocity.y *= 0.57
 	var gliding: bool = not grounded and not clinging and velocity.y > 45.0 and Input.is_action_pressed("jump") and glide_left > 0.0 and jump_buffer <= 0.0
 	if gliding:
-		if state != "glide" and glide_left == glide_duration:
+		if glide_left == glide_duration:
 			Audio.play_sfx("glide")
 		glide_left = maxf(0.0, glide_left - dt)
 		velocity.y = move_toward(velocity.y, 130.0, 5500.0 * dt)
 		state = "glide"
 	if wall_detach > 0.0 and velocity.y < 0.0:
 		state = "wall_jump"
+	var impact := velocity.y
 	move_and_slide()
 	if is_on_floor():
 		state = "run" if absf(velocity.x) > 30.0 else "idle"
-		if not grounded and was_falling > 180.0:
-			squash = Vector2(1.21, 0.80)
-			Audio.play_sfx("land")
-			feedback.emit(global_position, "land")
+		if not grounded and impact > 90.0:
+			var weight := smoothstep(120.0, 850.0, impact)
+			squash = Vector2(1.05, 0.96).lerp(Vector2(1.23, 0.79), weight)
+			dust_clock = 0.09
+			if impact > 180.0:
+				Audio.play_sfx("land", lerpf(-7.0, 0.0, weight))
+				feedback.emit(global_position, "land")
 		dust_clock -= dt
 		if state == "run" and dust_clock <= 0.0:
 			dust_clock = 0.12
@@ -137,10 +147,10 @@ func hurt(source_x: float) -> void:
 		return
 	health -= 1
 	health_changed.emit(health)
-	feedback.emit(global_position + Vector2(0, -30), "hurt")
 	if health <= 0:
 		die()
 		return
+	feedback.emit(global_position + Vector2(0, -30), "hurt")
 	Audio.play_sfx("hurt")
 	invulnerability = 1.35
 	input_lock = 0.23

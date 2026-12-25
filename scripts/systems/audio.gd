@@ -29,14 +29,14 @@ func start_music() -> void:
 	if not music.playing:
 		music.play()
 
-func play_sfx(key: String) -> void:
+func play_sfx(key: String, gain_db: float = 0.0) -> void:
 	if not sounds.has(key):
 		return
 	var voice: AudioStreamPlayer = voices[voice_index]
 	voice_index = (voice_index+1) % voices.size()
 	voice.stream = sounds[key] as AudioStream
 	voice.pitch_scale = randf_range(0.96,1.04) if key in ["land","stomp","nut"] else 1.0
-	voice.volume_db = -18.0 if key in ["land","glide"] else -10.0
+	voice.volume_db = gain_db + (-18.0 if key in ["land","glide"] else -10.0)
 	voice.play()
 
 func toggle_mute() -> void:
