@@ -1,5 +1,4 @@
 extends Node2D
-const TOTAL_NUTS: int = 20
 static var skip_title: bool = false
 var nuts: int = 0
 var finishing: bool = false
@@ -28,12 +27,14 @@ func _ready() -> void:
 	for enemy in $Enemies.get_children():
 		enemy.impact.connect(on_feedback)
 	$FinishTree.reached.connect(finish)
-	assert($Nuts.get_child_count() == TOTAL_NUTS,"Level must contain exactly 20 nuts")
+	hud.total = $Nuts.get_child_count()
+	hud.set_nuts(0)
 	player.locked = true
 	if skip_title:
 		hud.on_primary()
 
 func begin() -> void:
+	Audio.start_music()
 	player.locked = false
 
 func on_nut(at: Vector2) -> void:
@@ -70,8 +71,8 @@ func finish() -> void:
 	player.state = "victory"
 	player.facing = 1.0
 	player.art.modulate.a = 1.0
-	hud.pause_button.hide()
 	hud.active = false
+	hud.sync_controls()
 	var hole: Vector2 = $FinishTree.global_position+Vector2(0,-64)
 	var tween := create_tween()
 	tween.tween_property(player,"position",hole+Vector2(-48,54),.25).set_trans(Tween.TRANS_SINE)

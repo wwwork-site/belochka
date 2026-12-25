@@ -164,7 +164,17 @@ func run() -> void:
 	nut._on_body_entered(level.player)
 	nut._on_body_entered(level.player)
 	check(level.nuts==1,"Nut pickup is counted once")
-	level.hud.toggle_pause()
+	var pad: Node = level.hud.pad
+	pad.update_finger(0,pad.centers[1],true)
+	pad.update_finger(1,pad.centers[2],true)
+	check(Input.is_action_pressed("move_right") and Input.is_action_pressed("jump"),"Run and jump together")
+	pad.update_finger(0,pad.centers[0],true)
+	check(Input.is_action_pressed("move_left") and not Input.is_action_pressed("move_right"),"Slide between directions")
+	pad.update_finger(2,pad.centers[2],true)
+	pad.update_finger(1,Vector2.ZERO,false)
+	check(Input.is_action_pressed("jump"),"Second finger keeps jump held")
+	level.hud.auto_pause()
+	check(not Input.is_action_pressed("jump") and not Input.is_action_pressed("move_left"),"Focus loss releases touch actions")
 	var paused_position: Vector2 = level.player.position
 	for i in range(5):
 		await get_tree().process_frame

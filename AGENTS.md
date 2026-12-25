@@ -1,2 +1,28 @@
-# Acorn Rush
-Godot 4.4.1, typed GDScript, GL Compatibility. Keep the existing game and assets unless explicitly asked to change them. Main scene: scenes/level/Level.tscn. Player physics: scripts/player/player.gd. HUD and mobile controls: scripts/ui/. Input actions are registered in scripts/level/level.gd. Preserve keyboard and multitouch, jump hold/release and wall jump. Keep Web export single-threaded for GitHub Pages. Do not commit .godot or generated builds. Test desktop and mobile after changes; report tests not run. Update documentation when behavior changes. The main branch deploys automatically; use a separate branch for experimental changes. Existing docs/FULL_SOURCE.md is a historical snapshot, not the current source of truth.
+# Acorn Rush · памятка
+
+Godot 4.5.1 Standard, Compatibility, физика 120 Гц. Сцены и assets — исходники. Храните .uid и .import, исключайте .godot и build. Для Pages сохраняйте Web без потоков, относительные пути и index.html. Версию редактора, шаблоны и SHA-256 в workflow меняйте вместе.
+
+## Где менять
+
+- scenes/level/Level.tscn задаёт геометрию. scripts/level/level.gd связывает сигналы, начало, смерть и финиш. Для второго уровня скопируйте сцену с новым UID через редактор, сохраните имена дочерних узлов, настройте Camera.world_end и координаты в signs.gd. Сейчас финиш предлагает переиграть текущую сцену.
+- scripts/player/player.gd отвечает за движение, окна прыжка, стены и урон. player_visual.gd рисует белку. Для варианта героя используйте наследуемую Player.tscn и экспортируемые параметры. Враги и предметы проверяют тип Squirrel. Способности обрабатывайте в физике через действия, не через координаты пальца.
+- Клавиши регистрирует Level._enter_tree. scripts/ui/touch_pad.gd переводит пальцы в те же действия. hud.gd управляет паузой, поворотом и меню. При блокировке управления освобождайте удержания через sync_controls().
+- Для ореха добавьте экземпляр Nut.tscn в Nuts. HUD получает количество из сцены. Для другого предмета используйте отдельную Area2D с защитой от повторного сбора и сигналом в Level. Эффекты и звук находятся в scripts/systems. Audio — единственный Autoload.
+
+## Проверка из корня
+
+```sh
+godot --headless --import
+godot --headless --fixed-fps 120 tests/Tests.tscn
+godot --headless --fixed-fps 120 tests/Traverse.tscn
+```
+
+Tests проверяет механику, касания, паузу и перезапуск. Значения 20 и 9 фиксируют дизайн первого уровня. Traverse проходит геометрию без врагов и ловушек. При изменении маршрута проверьте сценарий бота. Экспорт — по README.
+
+Перед релизом откройте Pages в Safari на iPhone, Chrome на Android и на ПК. Проверьте холодный старт, звук после Играть, бег с прыжком, стену, поворот, сворачивание, возобновление без залипания, смерть и финиш. Проверьте края у выреза и системную полосу жестов.
+
+## Следующие итерации
+
+1. Понаблюдать за первым забегом ребёнка. Если повторный путь утомляет, добавить контрольную точку перед стеной с явным правилом восстановления орехов.
+2. Замерить кадры на слабом телефоне. При просадках исключить рисование декора за камерой, проверить качество леса.
+3. Вместе со вторым уровнем перенести таблички в сцену и добавить список сцен с переходом после победы. Отдельно протестировать повтор и сброс состояния.

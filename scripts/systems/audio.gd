@@ -22,7 +22,12 @@ func _ready() -> void:
 	music.volume_db = -17.0
 	add_child(music)
 	music.finished.connect(func() -> void: music.play())
-	music.play()
+	if not OS.has_feature("web"):
+		music.play()
+
+func start_music() -> void:
+	if not music.playing:
+		music.play()
 
 func play_sfx(key: String) -> void:
 	if not sounds.has(key):

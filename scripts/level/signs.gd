@@ -2,7 +2,7 @@ extends Node2D
 
 func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
-	for item in [[Vector2(290,610),"→",26],[Vector2(1030,610),"SPACE",16],[Vector2(4810,610),"↗",28],[Vector2(14410,570),"HOME →",16]]:
+	for item in [[Vector2(290,610),"БЕГ",18],[Vector2(1030,610),"ПРЫЖОК",16],[Vector2(4810,610),"ВВЕРХ",17],[Vector2(14410,570),"ДОМ",16]]:
 		var at: Vector2 = item[0]
 		draw_line(at,at-Vector2(0,67),Color("635943"),8.0,true)
 		var box := StyleBoxFlat.new()

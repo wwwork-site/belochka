@@ -1,0 +1,60 @@
+name: Acorn Rush · Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.5.1 and single-threaded templates
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable
+          curl -fLsS --retry 3 "${base}_linux.x86_64.zip" -o editor.zip
+          curl -fLsS --retry 3 "${base}_export_templates.tpz" -o templates.tpz
+          echo "02ec53d1cc7dbb9cc6355393c61b9ab43d1244751a124f10248a4802830788cd  editor.zip" | sha256sum -c -
+          echo "1998af37f1387684e2c211cdb483daf492fc64dc6b12096bddcdca25b6910c86  templates.tpz" | sha256sum -c -
+          unzip -q editor.zip
+          mv Godot_v4.5.1-stable_linux.x86_64 godot
+          chmod +x godot
+          touch _sc_
+          unzip -qj templates.tpz 'templates/web_nothreads_*.zip' -d editor_data/export_templates/4.5.1.stable
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Import, test and export
+        run: |
+          set -euo pipefail
+          godot --headless --import
+          for scene in Tests Traverse; do
+            timeout 90 godot --headless --fixed-fps 120 "tests/$scene.tscn"
+          done
+          mkdir -p build
+          godot --headless --export-release Web build/index.html
+          for file in build/index.{html,js,pck,wasm}; do test -s "$file"; done
+          cp docs/GODOT_COPYRIGHT.txt build/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
