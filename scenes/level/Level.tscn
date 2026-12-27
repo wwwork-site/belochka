@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/level/level.gd" id="level"]
 
@@ -31,6 +31,9 @@
 [ext_resource type="Script" path="res://scripts/level/signs.gd" id="signs"]
 
 [ext_resource type="Script" path="res://scripts/level/decoration.gd" id="decoration"]
+
+[ext_resource type="Script" path="res://scripts/objects/lantern.gd" id="lantern"]
+[ext_resource type="Script" path="res://scripts/objects/spring.gd" id="spring"]
 
 [node name="Level" type="Node2D"]
 
@@ -597,3 +600,25 @@ script = ExtResource("foreground")
 [node name="Decoration" type="Node2D" parent="."]
 z_index = -1
 script = ExtResource("decoration")
+
+[node name="Lanterns" type="Node2D" parent="."]
+
+[node name="lantern0" type="Node2D" parent="Lanterns"]
+position = Vector2(3700, 580)
+script = ExtResource("lantern")
+
+[node name="lantern1" type="Node2D" parent="Lanterns"]
+position = Vector2(6040, 560)
+script = ExtResource("lantern")
+
+[node name="lantern2" type="Node2D" parent="Lanterns"]
+position = Vector2(9140, 560)
+script = ExtResource("lantern")
+
+[node name="lantern3" type="Node2D" parent="Lanterns"]
+position = Vector2(10940, 530)
+script = ExtResource("lantern")
+
+[node name="lantern4" type="Node2D" parent="Lanterns"]
+position = Vector2(12835, 460)
+script = ExtResource("lantern")

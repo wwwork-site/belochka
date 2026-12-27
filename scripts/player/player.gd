@@ -32,6 +32,7 @@ var wall_normal: float = 0.0
 var wall_grace: float = 0.0
 var wall_detach: float = 0.0
 var squash: Vector2 = Vector2.ONE
+var spring_flight := false
 var dust_clock: float = 0.0
 @onready var art: Node2D = $Visual
 
@@ -51,7 +52,9 @@ func _physics_process(dt: float) -> void:
 		art.queue_redraw()
 		return
 	var axis: float = Input.get_axis("move_left", "move_right")
-	var grounded: bool = is_on_floor()
+	if velocity.y >= 0.0:
+		spring_flight = false
+	var grounded: bool = is_on_floor() and not spring_flight
 
 	if grounded:
 		coyote = coyote_duration
@@ -60,13 +63,12 @@ func _physics_process(dt: float) -> void:
 	else:
 		coyote = maxf(0.0, coyote - dt)
 	jump_buffer = maxf(0.0, jump_buffer - dt)
-	if Input.is_action_just_pressed("jump"):
+	if not spring_flight and Input.is_action_just_pressed("jump"):
 		jump_buffer = buffer_duration
 	if absf(axis) > 0.1 and input_lock <= 0.0:
 		facing = signf(axis)
 	if input_lock <= 0.0:
 		var rate := acceleration if grounded else air_acceleration
-		# Extra grip only while shedding momentum. Keep launch speed and air control.
 		if grounded and axis * velocity.x <= 0.0:
 			rate *= 1.30 if axis != 0.0 else 1.22
 		velocity.x = move_toward(velocity.x, axis * run_speed, rate * dt)
@@ -103,7 +105,7 @@ func _physics_process(dt: float) -> void:
 			squash = Vector2(0.76, 1.22)
 			Audio.play_sfx("wall_jump")
 			feedback.emit(global_position + Vector2(-wall_normal * 22, -30), "wall")
-	if Input.is_action_just_released("jump") and velocity.y < -270.0:
+	if not spring_flight and Input.is_action_just_released("jump") and velocity.y < -270.0:
 		velocity.y *= 0.57
 	var gliding: bool = not grounded and not clinging and velocity.y > 45.0 and Input.is_action_pressed("jump") and glide_left > 0.0 and jump_buffer <= 0.0
 	if gliding:
@@ -135,6 +137,17 @@ func _physics_process(dt: float) -> void:
 		art.modulate.a = 1.0
 	if global_position.y > 1060.0:
 		die()
+
+func spring_jump() -> void:
+	spring_flight = true
+	velocity.y = -1010.0
+	coyote = 0.0
+	jump_buffer = 0.0
+	glide_left = glide_duration
+	state = "jump"
+	squash = Vector2(.81,1.21)
+	feedback.emit(global_position,"jump")
+	Audio.play_sfx("spring",-3)
 
 func bounce() -> void:
 	velocity.y = -560.0

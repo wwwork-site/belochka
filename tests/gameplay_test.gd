@@ -208,8 +208,30 @@ func run() -> void:
 	await frames(120)
 	var after_death: Node2D = get_tree().current_scene as Node2D
 	check(after_death.player.health==3 and not after_death.player.dead and after_death.nuts==0,"Death automatically reloads the entire level")
+	after_death.get_node("Nuts").get_child(0)._on_body_entered(after_death.player)
+	after_death.player.position = after_death.lamps[0].position + Vector2(4,-2)
+	await frames(8)
+	check(after_death.checkpoint == 0,"Safe landing activates lantern")
+	after_death.get_node("Nuts").get_child(2)._on_body_entered(after_death.player)
+	await frames(2)
+	after_death.player.die()
+	await frames(120)
+	var retry: Node = get_tree().current_scene
+	check(retry.player.health == 3 and retry.player.position.distance_to(retry.lamps[0].position)<3,"Lantern respawn restores hearts and location")
+	check(retry.nuts == 1 and retry.get_node("Nuts").get_child_count()==19 and retry.hud.total==20,"Only nuts saved at lantern persist")
+	retry.finish()
+	await frames(190)
+	retry.hud.on_primary()
+	await frames(15)
+	var next: Node = get_tree().current_scene
+	check(next.trail==1 and next.nuts==0 and next.checkpoint==-1 and not next.player.locked,"Next trail starts clean")
+	next.hud.toggle_pause()
+	next.hud.choices.get_child(3).pressed.emit()
+	await frames(14)
+	var night: Node = get_tree().current_scene
+	check(night.trail==3 and not get_tree().paused and night.hud.active,"Trail selection clears pause")
 	get_tree().current_scene = null
-	after_death.queue_free()
+	night.queue_free()
 	await frames(3)
 	# Fixed-FPS CI can outrun the real-time dummy audio mixer. Drain stopped
 	# voices before shutdown so playback references are released by that thread.

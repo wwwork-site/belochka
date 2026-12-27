@@ -9,6 +9,8 @@ func _ready() -> void:
 	player = get_tree().get_first_node_in_group("player") as Squirrel
 
 func _process(dt: float) -> void:
+	if player == null or absf(player.global_position.x - global_position.x) > get_viewport_rect().size.x + 360:
+		return
 	clock += dt
 	queue_redraw()
 	if not triggered and player != null and not player.locked and absf(player.global_position.x-global_position.x) < 65.0 and absf(player.global_position.y-global_position.y) < 90.0:
@@ -16,7 +18,7 @@ func _process(dt: float) -> void:
 		reached.emit()
 
 func _draw() -> void:
-	draw_texture(TREE,Vector2(-308,-790))
+	draw_texture_rect(TREE, Rect2(-308,-790,620,800), false)
 	var hole := Vector2(0,-108)
 	for i in range(5):
 		var a: float = clock * 0.45 + i * TAU/5.0

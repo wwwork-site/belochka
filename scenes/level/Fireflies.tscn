@@ -1,0 +1,309 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/level/level.gd" id="level"]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/Terrain.tscn" id="terrain"]
+
+[ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="player"]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/Nut.tscn" id="nut"]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/Beetle.tscn" id="beetle"]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/Fox.tscn" id="fox"]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/Hazard.tscn" id="hazard"]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/MovingPlatform.tscn" id="moving"]
+
+[ext_resource type="PackedScene" path="res://scenes/objects/FinishTree.tscn" id="finish"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="hud"]
+
+[ext_resource type="Script" path="res://scripts/level/forest.gd" id="forest"]
+
+[ext_resource type="Script" path="res://scripts/level/foreground.gd" id="foreground"]
+
+[ext_resource type="Script" path="res://scripts/systems/follow_camera.gd" id="camera"]
+
+[ext_resource type="Script" path="res://scripts/systems/effects.gd" id="effects"]
+
+[ext_resource type="Script" path="res://scripts/level/signs.gd" id="signs"]
+
+[ext_resource type="Script" path="res://scripts/level/decoration.gd" id="decoration"]
+
+[ext_resource type="Script" path="res://scripts/objects/lantern.gd" id="lantern"]
+[ext_resource type="Script" path="res://scripts/objects/spring.gd" id="spring"]
+
+[node name="Level" type="Node2D"]
+
+script = ExtResource("level")
+trail = 3
+
+[node name="Background" type="Node2D" parent="."]
+
+z_index = -20
+
+script = ExtResource("forest")
+
+[node name="Terrain" type="Node2D" parent="."]
+
+
+[node name="terrain0" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(0, 630)
+size = Vector2(1070, 330)
+seed_id = 300
+
+[node name="terrain1" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(1230, 440)
+size = Vector2(820, 520)
+seed_id = 301
+
+[node name="terrain2" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(2420, 530)
+size = Vector2(840, 430)
+seed_id = 302
+
+[node name="terrain3" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(3470, 600)
+size = Vector2(910, 360)
+seed_id = 303
+
+[node name="terrain4" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(4540, 405)
+size = Vector2(880, 555)
+seed_id = 304
+
+[node name="terrain5" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(5800, 510)
+size = Vector2(870, 450)
+seed_id = 305
+
+[node name="terrain6" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(6870, 605)
+size = Vector2(900, 355)
+seed_id = 306
+
+[node name="terrain7" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(7970, 405)
+size = Vector2(830, 555)
+seed_id = 307
+
+[node name="terrain8" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(8960, 330)
+size = Vector2(620, 630)
+seed_id = 308
+
+[node name="terrain9" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(10000, 465)
+size = Vector2(860, 495)
+seed_id = 309
+
+[node name="terrain10" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(11240, 560)
+size = Vector2(830, 400)
+seed_id = 310
+
+[node name="terrain11" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(12240, 620)
+size = Vector2(860, 340)
+seed_id = 311
+
+[node name="terrain12" parent="Terrain" instance=ExtResource("terrain")]
+position = Vector2(13260, 440)
+size = Vector2(1160, 520)
+seed_id = 312
+
+[node name="Platforms" type="Node2D" parent="."]
+
+[node name="moving0" parent="Platforms" instance=ExtResource("moving")]
+position = Vector2(2160, 545)
+travel = Vector2(140,0)
+period = 3.5
+
+[node name="moving1" parent="Platforms" instance=ExtResource("moving")]
+position = Vector2(5530, 560)
+travel = Vector2(150,0)
+period = 3.5
+
+[node name="moving2" parent="Platforms" instance=ExtResource("moving")]
+position = Vector2(9740, 500)
+travel = Vector2(130,0)
+period = 3.5
+
+[node name="moving3" parent="Platforms" instance=ExtResource("moving")]
+position = Vector2(10980, 575)
+travel = Vector2(120,0)
+period = 3.5
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="hazard0" parent="Hazards" instance=ExtResource("hazard")]
+position = Vector2(3700, 600)
+width = 86.0
+
+[node name="hazard1" parent="Hazards" instance=ExtResource("hazard")]
+position = Vector2(7130, 605)
+width = 86.0
+
+[node name="Nuts" type="Node2D" parent="."]
+
+[node name="nut0" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(480, 586)
+
+[node name="nut1" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(1110, 387)
+
+[node name="nut2" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(1430, 395)
+
+[node name="nut3" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(2130, 316)
+
+[node name="nut4" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(2320, 310)
+
+[node name="nut5" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(3040, 478)
+
+[node name="nut6" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(3570, 408)
+
+[node name="nut7" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(4420, 362)
+
+[node name="nut8" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(4600, 358)
+
+[node name="nut9" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(5520, 283)
+
+[node name="nut10" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(5730, 289)
+
+[node name="nut11" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(6470, 451)
+
+[node name="nut12" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(7820, 365)
+
+[node name="nut13" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(8070, 354)
+
+[node name="nut14" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(8870, 274)
+
+[node name="nut15" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(9680, 202)
+
+[node name="nut16" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(9870, 268)
+
+[node name="nut17" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(11030, 341)
+
+[node name="nut18" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(13140, 380)
+
+[node name="nut19" parent="Nuts" instance=ExtResource("nut")]
+position = Vector2(13790, 393)
+[node name="Player" parent="." instance=ExtResource("player")]
+
+position = Vector2(180,630)
+
+z_index = 5
+
+[node name="Enemies" type="Node2D" parent="."]
+
+z_index = 3
+
+
+[node name="beetle0" parent="Enemies" instance=ExtResource("beetle")]
+position = Vector2(2800, 530)
+patrol_width = 190.0
+
+[node name="fox1" parent="Enemies" instance=ExtResource("fox")]
+position = Vector2(6200, 510)
+patrol_width = 190.0
+
+[node name="beetle2" parent="Enemies" instance=ExtResource("beetle")]
+position = Vector2(8440, 405)
+patrol_width = 190.0
+
+[node name="beetle3" parent="Enemies" instance=ExtResource("beetle")]
+position = Vector2(10420, 465)
+patrol_width = 190.0
+
+[node name="fox4" parent="Enemies" instance=ExtResource("fox")]
+position = Vector2(11660, 560)
+patrol_width = 190.0
+
+[node name="Springs" type="Node2D" parent="."]
+
+[node name="spring0" type="Node2D" parent="Springs"]
+position = Vector2(990, 630)
+script = ExtResource("spring")
+
+[node name="spring1" type="Node2D" parent="Springs"]
+position = Vector2(4300, 600)
+script = ExtResource("spring")
+
+[node name="spring2" type="Node2D" parent="Springs"]
+position = Vector2(7690, 605)
+script = ExtResource("spring")
+
+[node name="spring3" type="Node2D" parent="Springs"]
+position = Vector2(13020, 620)
+script = ExtResource("spring")
+
+[node name="Lanterns" type="Node2D" parent="."]
+
+[node name="lantern0" type="Node2D" parent="Lanterns"]
+position = Vector2(3560, 600)
+script = ExtResource("lantern")
+
+[node name="lantern1" type="Node2D" parent="Lanterns"]
+position = Vector2(6940, 605)
+script = ExtResource("lantern")
+
+[node name="lantern2" type="Node2D" parent="Lanterns"]
+position = Vector2(9070, 330)
+script = ExtResource("lantern")
+
+[node name="lantern3" type="Node2D" parent="Lanterns"]
+position = Vector2(12350, 620)
+script = ExtResource("lantern")
+[node name="FinishTree" parent="." instance=ExtResource("finish")]
+
+position = Vector2(14010,440)
+
+z_index = 1
+
+[node name="Signs" type="Node2D" parent="."]
+
+script = ExtResource("signs")
+
+[node name="Effects" type="Node2D" parent="."]
+
+z_index = 8
+
+script = ExtResource("effects")
+
+[node name="Camera" type="Camera2D" parent="."]
+
+position = Vector2(640,360)
+
+script = ExtResource("camera")
+world_end = 14420.0
+
+[node name="Foreground" type="Node2D" parent="."]
+
+z_index = 9
+
+script = ExtResource("foreground")
+
+[node name="HUD" parent="." instance=ExtResource("hud")]
+
+[node name="Decoration" type="Node2D" parent="."]
+z_index = -1
+script = ExtResource("decoration")

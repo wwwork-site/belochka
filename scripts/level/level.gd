@@ -1,5 +1,13 @@
 extends Node2D
-static var skip_title: bool = false
+const Trails = preload("res://scripts/level/trails.gd")
+@export_range(0,3) var trail := 0
+static var skip_title := false
+# A one-shot handoff to the reloaded scene, never to a different trail.
+static var retry := {}
+var checkpoint := -1
+var picked: Array[StringName] = []
+var saved: Array[StringName] = []
+var lamps: Array[Node] = []
 var nuts: int = 0
 var finishing: bool = false
 @onready var player: Squirrel = $Player
@@ -21,26 +29,70 @@ func _ready() -> void:
 	player.feedback.connect(on_feedback)
 	player.died.connect(on_death)
 	hud.start_requested.connect(begin)
-	hud.restart_requested.connect(restart)
+	hud.trail_requested.connect(go_to, CONNECT_DEFERRED)
+	hud.configure(trail)
+	lamps = $Lanterns.get_children()
+	hud.total = $Nuts.get_child_count()
+	if retry.get("scene","") == scene_file_path:
+		checkpoint = retry.index
+		saved.assign(retry.picked)
+		picked.assign(saved)
+		nuts = picked.size()
+		hud.elapsed = retry.elapsed
+		player.position = lamps[checkpoint].position
+		player.invulnerability = 2.0
+		camera.position = player.position + Vector2(90,-140)
+		camera.reset_smoothing()
+		for i in range(checkpoint+1):
+			lamps[i].light()
+	retry = {}
 	for nut in $Nuts.get_children():
-		nut.collected.connect(on_nut)
+		if nut.name in picked:
+			nut.queue_free()
+		else:
+			nut.collected.connect(on_nut.bind(nut.name))
 	for enemy in $Enemies.get_children():
 		enemy.impact.connect(on_feedback)
 	$FinishTree.reached.connect(finish)
-	hud.total = $Nuts.get_child_count()
-	hud.set_nuts(0)
+	hud.set_nuts(nuts)
 	player.locked = true
 	if skip_title:
+		skip_title = false
 		hud.on_primary()
+
+func _physics_process(_dt: float) -> void:
+	if player.locked or not player.is_on_floor():
+		return
+	for i in range(lamps.size()-1,checkpoint,-1):
+		if player.position.x >= lamps[i].position.x:
+			checkpoint = i
+			saved.assign(picked)
+			for k in range(i+1):
+				lamps[k].light()
+			effects.burst(lamps[i].position - Vector2(0,102),"nut")
+			Audio.play_sfx("nut",-3)
+			hud.flash("Фонарик зажжён!")
+			break
+
+func go_to(index: int) -> void:
+	if index < 0 or index >= Trails.SCENES.size():
+		return
+	retry = {}
+	get_tree().paused = false
+	skip_title = true
+	get_tree().change_scene_to_file(Trails.path(index))
 
 func begin() -> void:
 	Audio.start_music()
 	player.locked = false
 
-func on_nut(at: Vector2) -> void:
+func on_nut(at: Vector2, id: StringName) -> void:
+	picked.append(id)
 	nuts += 1
 	hud.set_nuts(nuts)
 	player.nut_collected.emit()
+	if nuts == hud.total:
+		hud.flash("Все орехи собраны!")
 	effects.burst(at,"nut")
 
 func on_feedback(at: Vector2, kind: String) -> void:
@@ -56,6 +108,8 @@ func on_death() -> void:
 	tween.tween_property(player,"position:y",player.position.y-55,.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	hud.death_fade()
 	await get_tree().create_timer(.8).timeout
+	if checkpoint >= 0:
+		retry = {"scene":scene_file_path,"index":checkpoint,"picked":saved.duplicate(),"elapsed":hud.elapsed}
 	restart()
 
 func restart() -> void:
@@ -67,6 +121,7 @@ func finish() -> void:
 	if finishing or player.dead:
 		return
 	finishing = true
+	Trails.record(trail,nuts)
 	player.locked = true
 	player.velocity = Vector2.ZERO
 	player.state = "victory"

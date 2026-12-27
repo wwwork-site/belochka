@@ -1,6 +1,11 @@
 extends CanvasLayer
 signal start_requested
-signal restart_requested
+signal trail_requested(index: int)
+const Trails = preload("res://scripts/level/trails.gd")
+var trail := 0
+var choices := GridContainer.new()
+var note: Label
+var fade: Tween
 var hearts: int = 3
 var nuts: int = 0
 var elapsed: float = 0.0
@@ -45,14 +50,17 @@ func _ready() -> void:
 		heart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		heart_row.add_child(heart)
 	var nut_icon := TextureRect.new()
-	nut_icon.texture = preload("res://assets/sprites/nut.svg")
 	nut_icon.position = Vector2(211,27)
-	nut_icon.size = Vector2(31,36)
 	nut_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	nut_icon.size = Vector2(34,38)
+	nut_icon.texture = preload("res://assets/sprites/nut.svg")
 	nut_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	root.add_child(nut_icon)
-	counter = label("0 / 0",24)
-	counter.position = Vector2(255,31)
+	counter = label("0 / 0",28)
+	counter.position = Vector2(255,26)
+	counter.add_theme_color_override("font_shadow_color",Color("142f30"))
+	counter.add_theme_constant_override("shadow_offset_y",2)
+	counter.add_theme_constant_override("shadow_offset_x",0)
 	root.add_child(counter)
 	pause_button = button("II",func() -> void: toggle_pause())
 	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -74,22 +82,40 @@ func _ready() -> void:
 	overlay.add_child(center)
 	panel = VBoxContainer.new()
 	panel.custom_minimum_size = Vector2(530,0)
-	panel.add_theme_constant_override("separation",18)
+	panel.add_theme_constant_override("separation",12)
 	center.add_child(panel)
-	subtitle = label("ЛЕСНОЕ ПРИКЛЮЧЕНИЕ",15)
+	subtitle = label("ЛЕСНОЕ ПРИКЛЮЧЕНИЕ",20)
 	subtitle.add_theme_color_override("font_color",Color("aec58a"))
 	panel.add_child(subtitle)
 	title = label("ACORN RUSH",64)
 	panel.add_child(title)
 	detail = label("Собери орехи и доберись до дупла!",26)
 	panel.add_child(detail)
-	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 18
-	panel.add_child(spacer)
-	primary = button("Играть",on_primary)
+	choices.columns = 2
+	choices.add_theme_constant_override("h_separation",12)
+	choices.add_theme_constant_override("v_separation",10)
+	panel.add_child(choices)
+	for i in Trails.NAMES.size():
+		var pick := button("",trail_requested.emit.bind(i))
+		pick.custom_minimum_size = Vector2(350,82)
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pick.add_theme_font_size_override("font_size",27)
+		choices.add_child(pick)
+	primary = button("Играть с начала",on_primary)
 	panel.add_child(primary)
 	secondary = button("",toggle_sound)
 	panel.add_child(secondary)
+	note = label("",30)
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(note)
+	note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	note.offset_top = 45
+	note.offset_bottom = 95
+	note.offset_left = -300
+	note.offset_right = 300
+	note.add_theme_color_override("font_outline_color",Color("234537"))
+	note.add_theme_constant_override("outline_size",7)
+	note.hide()
 	footer = label("",26)
 	update_help()
 	update_sound()
@@ -106,6 +132,32 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(check_orientation)
 	get_window().focus_exited.connect(auto_pause)
 	check_orientation()
+
+func configure(index: int) -> void:
+	trail = index
+	subtitle.text = "ВЫБЕРИ ТРОПУ"
+	var sum := 0
+	for i in Trails.NAMES.size():
+		sum += maxi(0, Trails.best(i))
+	if sum > 0:
+		subtitle.text = "ЛУЧШИЙ СБОР   ·   %d / %d" % [sum,20*Trails.NAMES.size()]
+	for i in choices.get_child_count():
+		var pick := choices.get_child(i) as Button
+		var score := Trails.best(i)
+		pick.text = "%d   %s" % [i+1,Trails.NAMES[i]]
+		if score >= 0:
+			pick.text += "   · %d" % score
+			pick.add_theme_color_override("font_color",Color("ffdf92") if score == 20 else Color("c8f4c2"))
+
+func flash(message: String) -> void:
+	if fade:
+		fade.kill()
+	note.text = message
+	note.modulate.a = 1
+	note.show()
+	fade = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	fade.tween_interval(1.7)
+	fade.tween_property(note,"modulate:a",0.0,0.45)
 
 func check_orientation() -> void:
 	var size := get_viewport().get_visible_rect().size
@@ -182,13 +234,14 @@ func on_primary() -> void:
 	if rotate.visible:
 		return
 	if completed:
-		restart_requested.emit()
+		trail_requested.emit((trail+1) % Trails.NAMES.size())
 	elif not active:
 		active = true
 		overlay.hide()
 		sync_controls()
 		primary.release_focus()
 		start_requested.emit()
+		flash(["Родной лес", "Беги по шляпкам грибов!", "Держи прыжок над рекой", "От гриба — к звёздам!"][trail])
 	else:
 		toggle_pause()
 
@@ -196,12 +249,13 @@ func toggle_pause() -> void:
 	if not active or completed or (rotate.visible and get_tree().paused):
 		return
 	get_tree().paused = not get_tree().paused
+	note.visible = not get_tree().paused and note.modulate.a > 0.0
 	overlay.visible = get_tree().paused
 	sync_controls()
 	if get_tree().paused:
-		subtitle.text = "ЛЕСНОЕ ПРИКЛЮЧЕНИЕ"
+		subtitle.text = Trails.NAMES[trail]
 		title.text = "Пауза"
-		detail.text = "Лес подождёт."
+		detail.text = "Выбор тропы начнёт её заново"
 		primary.text = "Продолжить"
 		primary.grab_focus()
 	else:
@@ -223,19 +277,24 @@ func set_nuts(value: int) -> void:
 
 func show_result() -> void:
 	completed = true
+	note.hide()
 	pause_button.hide()
 	overlay.show()
-	subtitle.text = "ДОМА"
+	configure(trail)
+	subtitle.text = Trails.NAMES[trail]
 	title.text = "Уровень пройден!"
 	title.add_theme_font_size_override("font_size",48)
 	detail.text = "Орехи:  %d / %d\nВремя:  %02d:%02d" % [nuts,total,int(elapsed)/60,int(elapsed)%60]
-	primary.text = "Ещё раз"
+	primary.text = "Дальше  ·  " + Trails.NAMES[trail+1] if trail+1 < Trails.NAMES.size() else "К первой тропе"
+	if trail == Trails.NAMES.size()-1:
+		title.text = "Белочка дома!"
 	footer.text = "Все орехи дома." if nuts == total else "До следующей лесной прогулки."
 	primary.grab_focus()
 
 func death_fade() -> void:
 	active = false
 	sync_controls()
+	note.hide()
 	panel.hide()
 	overlay.color = Color(.055,.13,.145,0)
 	overlay.show()

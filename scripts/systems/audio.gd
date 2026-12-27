@@ -12,6 +12,7 @@ func _ready() -> void:
 	get_tree().root.close_requested.connect(quit_game)
 	for key in ["jump","wall_jump","land","glide","nut","stomp","stun","hurt","death","finish","click"]:
 		sounds[key] = load("res://assets/audio/" + key + ".wav")
+	sounds["spring"] = sounds["jump"]
 	for i in range(10):
 		var voice := AudioStreamPlayer.new()
 		voice.volume_db = -12.0
@@ -36,6 +37,9 @@ func play_sfx(key: String, gain_db: float = 0.0) -> void:
 	voice_index = (voice_index+1) % voices.size()
 	voice.stream = sounds[key] as AudioStream
 	voice.pitch_scale = randf_range(0.96,1.04) if key in ["land","stomp","nut"] else 1.0
+	# Adapted from Godot 2D Platformer try_jump(), see docs/GODOT_DEMOS_LICENSE.md.
+	if key == "spring":
+		voice.pitch_scale = 1.5
 	voice.volume_db = gain_db + (-18.0 if key in ["land","glide"] else -10.0)
 	voice.play()
 

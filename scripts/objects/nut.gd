@@ -10,7 +10,9 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	clock += dt
-	queue_redraw()
+	var x := (get_global_transform_with_canvas() * Vector2.ZERO).x
+	if x > -60 and x < get_viewport_rect().size.x + 60:
+		queue_redraw()
 
 func _draw() -> void:
 	var bob: float = sin(clock * 3.0) * 5.0

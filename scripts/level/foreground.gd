@@ -12,8 +12,8 @@ func _draw() -> void:
 	var view: Vector2 = get_viewport_rect().size
 	var left: float = center.x-view.x*.5
 	var bottom: float = center.y+view.y*.5
-	var first: int = int(floor(left/480.0))
-	for i in range(first-1,first+5):
+	var first: int = int(floor((left+center.x*.08)/480.0))
+	for i in range(first-1,first+ceili(view.x/480.0)+1):
 		var x: float = i*480.0 - center.x*.08
 		for k in range(5):
 			var base: Vector2 = Vector2(x+k*27,bottom+20)
