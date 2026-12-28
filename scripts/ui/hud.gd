@@ -2,152 +2,312 @@ extends CanvasLayer
 signal start_requested
 signal trail_requested(index: int)
 const Trails = preload("res://scripts/level/trails.gd")
+const Postcard = preload("res://scripts/ui/postcard.gd")
+const SETTINGS := {
+	"gentle":"Режим", "calm":"Движение",
+	"music":"Музыка", "effects":"Эффекты", "ambient":"Лес",
+	"large":"Кнопки", "opacity":"Яркость кнопок", "mirror":"Прыжок"
+}
+const OPTIONS := {
+	"gentle":["Приключение","Прогулка"], "calm":["Обычное","Спокойное"],
+	"large":["Обычные","Большие"], "mirror":["Справа","Слева"],
+	"opacity":["100%","75%","50%"]
+}
 var trail := 0
-var choices := GridContainer.new()
+var choices := Control.new()
 var note: Label
 var fade: Tween
-var hearts: int = 3
-var nuts: int = 0
-var elapsed: float = 0.0
-var active: bool = false
-var completed: bool = false
-var root: Control
+var hearts := 3
+var nuts := 0
+var elapsed := 0.0
+var active := false
+var completed := false
+var root := Control.new()
 var counter: Label
-var heart_row: HBoxContainer
+var heart_row := HBoxContainer.new()
 var pause_button: Button
-var overlay: ColorRect
-var panel: VBoxContainer
+var overlay := ColorRect.new()
+var panel := Postcard.new()
+var backdrop := TextureRect.new()
+var shade := ColorRect.new()
+var home := Control.new()
+var summary := Control.new()
+var settings := Control.new()
+var atlas := Control.new()
+var tally: Label
 var title: Label
-var subtitle: Label
 var detail: Label
 var primary: Button
-var secondary: Button
+var resume: Button
 var footer: Label
+var secondary: Button
+var fields := {}
 var total := 0
 var pad := preload("res://scripts/ui/touch_pad.gd").new()
 var touch := DisplayServer.is_touchscreen_available()
 var rotate := ColorRect.new()
+var bold := FontVariation.new()
+var transition: Tween
+
+func place(parent: Node, node: Control, x: float, y: float, w: float, h: float) -> void:
+	parent.add_child(node)
+	node.position = Vector2(x,y)
+	node.size = Vector2(w,h)
+
+func label(caption: String, pixels: int, ink := "fff4d4", outline := 5) -> Label:
+	var node := Label.new()
+	node.text = caption
+	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	node.add_theme_font_override("font",bold)
+	node.add_theme_font_size_override("font_size",pixels)
+	node.add_theme_color_override("font_color",Color(ink))
+	node.add_theme_color_override("font_outline_color",Color("203d36"))
+	node.add_theme_constant_override("outline_size",outline)
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return node
+
+func style(fill: Color, edge: Color, depth := 5) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = edge
+	box.set_corner_radius_all(32)
+	box.set_border_width_all(3)
+	box.shadow_color = Color("332112a8")
+	box.shadow_offset = Vector2(0,depth)
+	box.shadow_size = depth
+	return box
+
+func button(caption: String, callback: Callable, accent := false, pixels := 29) -> Button:
+	var node := Button.new()
+	node.text = caption
+	node.add_theme_font_override("font",bold)
+	node.add_theme_font_size_override("font_size",pixels)
+	for state in ["normal","hover","pressed","focus","hover_pressed"]:
+		var box := style(Color("ffbf48") if accent else Color("184d44"),Color("ffe7a1") if accent else Color("95be99"))
+		if state == "focus":
+			box.draw_center = false
+			box.border_color = Color("fff7cd")
+			box.set_border_width_all(5)
+			box.shadow_size = 0
+		elif state == "hover":
+			box.bg_color = box.bg_color.lightened(.14)
+		elif state.contains("pressed"):
+			box.bg_color = box.bg_color.darkened(.1)
+		node.add_theme_stylebox_override(state,box)
+		var key: String = "font_color" if state == "normal" else "font_"+state+"_color"
+		node.add_theme_color_override(key,Color("512c1c") if accent else Color("fff6d5"))
+	node.pressed.connect(func() -> void: Audio.play_sfx("click"); callback.call())
+	return node
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	root = Control.new()
+	bold.base_font = preload("res://assets/ui/Nunito.ttf")
+	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
-	root.add_theme_color_override("font_color",Color("f7e8bc"))
-	root.add_theme_color_override("font_shadow_color",Color("213d3b"))
-	root.add_theme_constant_override("shadow_offset_y",2)
-	root.add_theme_font_size_override("font_size",22)
-	heart_row = HBoxContainer.new()
-	heart_row.position = Vector2(38,29)
-	heart_row.add_theme_constant_override("separation",9)
-	root.add_child(heart_row)
-	for i in range(3):
+	var plaque := Panel.new()
+	plaque.add_theme_stylebox_override("panel",style(Color("123931df"),Color("e0d89a"),2))
+	place(root,plaque,0,26,338,68)
+	heart_row.add_theme_constant_override("separation",6)
+	place(plaque,heart_row,18,15,126,38)
+	for i in 3:
 		var heart := TextureRect.new()
-		heart.texture = preload("res://assets/sprites/heart.svg")
-		heart.custom_minimum_size = Vector2(34,34)
 		heart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		heart.texture = preload("res://assets/sprites/heart.svg")
+		heart.custom_minimum_size = Vector2(38,38)
 		heart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		heart_row.add_child(heart)
 	var nut_icon := TextureRect.new()
-	nut_icon.position = Vector2(211,27)
 	nut_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	nut_icon.size = Vector2(34,38)
 	nut_icon.texture = preload("res://assets/sprites/nut.svg")
-	nut_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	root.add_child(nut_icon)
-	counter = label("0 / 0",28)
-	counter.position = Vector2(255,26)
-	counter.add_theme_color_override("font_shadow_color",Color("142f30"))
-	counter.add_theme_constant_override("shadow_offset_y",2)
-	counter.add_theme_constant_override("shadow_offset_x",0)
-	root.add_child(counter)
-	pause_button = button("II",func() -> void: toggle_pause())
-	pause_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	pause_button.offset_left = -146
-	pause_button.offset_right = -46
-	pause_button.offset_top = 24
-	pause_button.offset_bottom = 116
+	place(plaque,nut_icon,168,10,42,48)
+	counter = label("0 / 0",29)
+	place(plaque,counter,212,4,110,60)
+	pause_button = button("II",toggle_pause,false,35)
 	pause_button.focus_mode = Control.FOCUS_NONE
-	pause_button.custom_minimum_size = Vector2(90,90)
-	root.add_child(pause_button)
+	place(root,pause_button,0,22,94,86)
 	add_child(pad)
 	pad.hide()
-	overlay = ColorRect.new()
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.color = Color(.055,.13,.145,.80)
-	root.add_child(overlay)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.add_child(center)
-	panel = VBoxContainer.new()
-	panel.custom_minimum_size = Vector2(530,0)
-	panel.add_theme_constant_override("separation",12)
-	center.add_child(panel)
-	subtitle = label("ЛЕСНОЕ ПРИКЛЮЧЕНИЕ",20)
-	subtitle.add_theme_color_override("font_color",Color("aec58a"))
-	panel.add_child(subtitle)
-	title = label("ACORN RUSH",64)
-	panel.add_child(title)
-	detail = label("Собери орехи и доберись до дупла!",26)
-	panel.add_child(detail)
-	choices.columns = 2
-	choices.add_theme_constant_override("h_separation",12)
-	choices.add_theme_constant_override("v_separation",10)
-	panel.add_child(choices)
-	for i in Trails.NAMES.size():
-		var pick := button("",trail_requested.emit.bind(i))
-		pick.custom_minimum_size = Vector2(350,82)
-		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pick.add_theme_font_size_override("font_size",27)
-		choices.add_child(pick)
-	primary = button("Играть с начала",on_primary)
-	panel.add_child(primary)
-	secondary = button("",toggle_sound)
-	panel.add_child(secondary)
-	note = label("",30)
-	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note = label("",31,"fff8d9",9)
 	root.add_child(note)
-	note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	note.offset_top = 45
-	note.offset_bottom = 95
-	note.offset_left = -300
-	note.offset_right = 300
-	note.add_theme_color_override("font_outline_color",Color("234537"))
-	note.add_theme_constant_override("outline_size",7)
 	note.hide()
-	footer = label("",26)
-	update_help()
-	update_sound()
-	footer.add_theme_color_override("font_color",Color("e7e9cc"))
-	panel.add_child(footer)
-	primary.grab_focus()
+	root.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.color = Color("173d36")
+	overlay.add_child(backdrop)
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop.texture = preload("res://assets/grove/valley.png")
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	place(overlay,panel,0,0,1160,680)
+	for page in [home,atlas,settings,summary]:
+		place(panel,page,0,0,1160,680)
+	build_home()
+	build_map()
+	if bool(Trails.option("mute")) != Audio.muted:
+		Audio.toggle_mute()
+	build_settings()
+	build_summary()
 	pause_button.hide()
 	add_child(rotate)
 	rotate.color = Color("173d36")
 	rotate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var hint := label("Поверни телефон боком",64)
 	rotate.add_child(hint)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_viewport().size_changed.connect(check_orientation)
 	get_window().focus_exited.connect(auto_pause)
 	check_orientation()
+	switch_to("home",primary)
+
+func build_home() -> void:
+	# Use the live animation graph. The portrait must never participate in play.
+	var actor: Squirrel = preload("res://scenes/player/Player.tscn").instantiate()
+	actor.locked = true
+	actor.collision_layer = 0
+	actor.collision_mask = 0
+	actor.position = Vector2(363,515)
+	actor.scale = Vector2.ONE*3.15
+	home.add_child(actor)
+	actor.remove_from_group("player")
+	actor.set_physics_process(false)
+	home.visibility_changed.connect(func() -> void: actor.art.set_process(home.is_visible_in_tree()))
+	for i in 2:
+		var logo := label(["ACORN","RUSH"][i],119 if i==0 else 127,["fff0b6","ffb840"][i],19)
+		logo.add_theme_color_override("font_outline_color",Color("492e23"))
+		logo.add_theme_color_override("font_shadow_color",Color("492e23"))
+		logo.add_theme_constant_override("shadow_offset_y",10)
+		logo.add_theme_constant_override("shadow_outline_size",18)
+		place(home,logo,556,46+i*105,536,157)
+		logo.pivot_offset = logo.size*.5
+		logo.rotation_degrees = -4
+	primary = button("   Играть",on_primary,true,42)
+	place(home,primary,618,351,410,97)
+	var play := Polygon2D.new()
+	play.polygon = PackedVector2Array([Vector2(104,30),Vector2(104,68),Vector2(134,49)])
+	play.color = Color("64371f")
+	primary.add_child(play)
+	place(home,button("Карта леса",show_map),574,473,239,79)
+	place(home,button("Настройки",show_settings),827,473,239,79)
+	footer = label("",21)
+	place(home,footer,451,568,710,52)
+	update_help()
+	var version := str(ProjectSettings.get_setting("application/config/version","4"))
+	place(home,label("Definitive Edition  ·  "+version,20),36,617,580,43)
+
+func build_map() -> void:
+	place(atlas,label("Карта леса",56,"ffe69b",10),230,2,700,88)
+	tally = label("",26)
+	place(atlas,tally,90,86,980,46)
+	place(atlas,choices,0,0,1160,680)
+	for i in Trails.NAMES.size():
+		var p: Vector2 = Postcard.POINTS[i]
+		var pick := button("",select_trail.bind(i),false,25)
+		place(choices,pick,p.x-131,p.y+64,262,86)
+		var hit := Button.new()
+		hit.flat = true
+		hit.focus_mode = Control.FOCUS_NONE
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hit.pressed.connect(pick.pressed.emit)
+		place(atlas,hit,p.x-65,p.y-65,130,129)
+	place(atlas,button("Назад",back,true),430,578,300,77)
+
+func select_trail(index: int) -> void:
+	if not rotate.visible:
+		trail_requested.emit(index)
+
+func build_settings() -> void:
+	place(settings,label("Настройки",54),200,10,760,86)
+	for i in SETTINGS.size():
+		var key: String = SETTINGS.keys()[i]
+		var field := button("",adjust.bind(key),false,27)
+		place(settings,field,99+(i%2)*495,112+floori(i/2.0)*94,468,79)
+		fields[key] = field
+	place(settings,label("В режиме «Прогулка» друзья в лесу не отнимают сердечки.",26),50,484,1060,64)
+	secondary = button("",toggle_sound)
+	place(settings,secondary,204,566,357,80)
+	place(settings,button("Готово",back,true),580,566,357,80)
+	update_sound()
+
+func adjust(key: String) -> void:
+	var audio := not OPTIONS.has(key)
+	var count: int = 5 if audio else OPTIONS[key].size()
+	var value := Trails.option(key,4 if audio else 0)
+	Trails.set_option(key,(value+count+(-1 if audio else 1))%count)
+	if audio:
+		Audio.apply_settings()
+	pad.layout()
+	update_sound()
+	panel.queue_redraw()
+
+func update_sound() -> void:
+	secondary.text = "Звук выключен" if Audio.muted else "Звук включён"
+	for key in fields:
+		var value := Trails.option(key,0 if OPTIONS.has(key) else 4)
+		var caption: String = OPTIONS[key][value%OPTIONS[key].size()] if OPTIONS.has(key) else str(value*25)+"%"
+		fields[key].text = SETTINGS[key]+"   ·   "+caption
+
+func build_summary() -> void:
+	title = label("",56,"ffde85",10)
+	place(summary,title,50,43,1060,91)
+	detail = label("",31)
+	place(summary,detail,30,135,1100,143)
+	resume = button("",on_primary,true,34)
+	place(summary,resume,280,295,600,85)
+	place(summary,button("Карта леса",show_map),280,403,292,79)
+	place(summary,button("Настройки",show_settings),588,403,292,79)
+	place(summary,button("Начать тропу заново",func() -> void: select_trail(trail)),280,505,600,79)
+
+func switch_to(page: String, focus: Button) -> void:
+	panel.page = page
+	panel.queue_redraw()
+	home.visible = page == "home"
+	settings.visible = page == "settings"
+	atlas.visible = page == "map"
+	summary.visible = page == "summary"
+	shade.color = Color("00000000") if home.visible else (Color("0e342f55") if atlas.visible else Color("0e342fbc"))
+	focus.grab_focus()
+	if transition:
+		transition.kill()
+	panel.modulate.a = 1
+	if page != "home" and not Trails.option("calm"):
+		transition = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		transition.tween_property(panel,"modulate:a",1.0,.16).from(.56)
+
+func show_map() -> void:
+	configure(trail)
+	switch_to("map",choices.get_child(trail))
+
+func show_settings() -> void:
+	switch_to("settings",fields["gentle"])
+
+func back() -> void:
+	if active or completed:
+		switch_to("summary",resume)
+	else:
+		switch_to("home",primary)
 
 func configure(index: int) -> void:
 	trail = index
-	subtitle.text = "ВЫБЕРИ ТРОПУ"
 	var sum := 0
-	for i in Trails.NAMES.size():
-		sum += maxi(0, Trails.best(i))
-	if sum > 0:
-		subtitle.text = "ЛУЧШИЙ СБОР   ·   %d / %d" % [sum,20*Trails.NAMES.size()]
+	var stars := 0
 	for i in choices.get_child_count():
 		var pick := choices.get_child(i) as Button
 		var score := Trails.best(i)
+		sum += maxi(0,score)
+		stars += int(Trails.star(i))
 		pick.text = "%d   %s" % [i+1,Trails.NAMES[i]]
 		if score >= 0:
-			pick.text += "   · %d" % score
-			pick.add_theme_color_override("font_color",Color("ffdf92") if score == 20 else Color("c8f4c2"))
+			pick.text += "\n%d / 20" % score
+			var time := int(Trails.best_time(i))
+			if time > 0: pick.text += "    %02d:%02d" % [time/60,time%60]
+	tally.text = "Орехи   %d / 80      ·      Звёзды   %d / 4" % [sum,stars]
+	if active:
+		tally.text = "Выбери тропу, чтобы начать её заново"
+	panel.queue_redraw()
 
 func flash(message: String) -> void:
 	if fade:
@@ -155,22 +315,30 @@ func flash(message: String) -> void:
 	note.text = message
 	note.modulate.a = 1
 	note.show()
+	check_orientation()
 	fade = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
 	fade.tween_interval(1.7)
-	fade.tween_property(note,"modulate:a",0.0,0.45)
+	fade.tween_property(note,"modulate:a",0.0,.45)
 
 func check_orientation() -> void:
 	var size := get_viewport().get_visible_rect().size
+	panel.position = (size-panel.size)*.5
+	note.size = Vector2(size.x,54)
+	note.position = Vector2(0,109 if note.get_minimum_size().x > size.x - 858 else 34)
+	var margin := maxf(32,size.x*.064 if touch else 32)
+	heart_row.get_parent().position.x = margin
+	pause_button.position.x = size.x-margin-pause_button.size.x
 	rotate.visible = touch and size.y > size.x
 	if rotate.visible:
 		auto_pause()
 
 func auto_pause() -> void:
+	pad.clear()
 	if active and not get_tree().paused:
 		toggle_pause()
 
 func update_help() -> void:
-	footer.text = "Слева беги, справа прыгай\nУдерживай прыжок, чтобы планировать" if touch else "Стрелки  Бег     Пробел  Прыжок и планирование\nEsc  Пауза     M  Звук"
+	footer.text = "Удерживай прыжок, чтобы планировать" if touch else "Стрелки — бег    Пробел — прыжок и полёт    Esc — пауза"
 
 func _input(event: InputEvent) -> void:
 	if not touch and event is InputEventScreenTouch:
@@ -181,10 +349,8 @@ func _input(event: InputEvent) -> void:
 
 func toggle_sound() -> void:
 	Audio.toggle_mute()
+	Trails.set_option("mute",int(Audio.muted))
 	update_sound()
-
-func update_sound() -> void:
-	secondary.text = "Звук выключен" if Audio.muted else "Звук включён"
 
 func sync_controls() -> void:
 	pause_button.visible = active and not get_tree().paused
@@ -192,37 +358,16 @@ func sync_controls() -> void:
 	if not pad.visible:
 		pad.clear()
 
-func label(text_value: String, font_size: int) -> Label:
-	var node := Label.new()
-	node.text = text_value
-	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	node.add_theme_font_size_override("font_size",font_size)
-	return node
-
-func button(text_value: String, callback: Callable) -> Button:
-	var node := Button.new()
-	node.text = text_value
-	node.custom_minimum_size = Vector2(0,92)
-	node.add_theme_font_size_override("font_size",32)
-	for state_name in ["normal","hover","pressed","focus"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("3b5b4d") if state_name == "normal" else Color("587456")
-		style.border_color = Color("a1b77a") if state_name in ["hover","focus"] else Color("6f8760")
-		style.set_border_width_all(2 if state_name == "focus" else 1)
-		style.set_corner_radius_all(12)
-		style.content_margin_left = 22
-		style.content_margin_right = 22
-		node.add_theme_stylebox_override(state_name,style)
-	node.pressed.connect(func() -> void: Audio.play_sfx("click"); callback.call())
-	return node
-
 func _process(dt: float) -> void:
 	if active and not completed and not get_tree().paused:
 		elapsed += dt
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		toggle_pause()
+		if overlay.visible and panel.page in ["settings","map"]:
+			back()
+		else:
+			toggle_pause()
 		get_viewport().set_input_as_handled()
 	if event.is_action_pressed("mute"):
 		toggle_sound()
@@ -253,27 +398,27 @@ func toggle_pause() -> void:
 	overlay.visible = get_tree().paused
 	sync_controls()
 	if get_tree().paused:
-		subtitle.text = Trails.NAMES[trail]
 		title.text = "Пауза"
-		detail.text = "Выбор тропы начнёт её заново"
-		primary.text = "Продолжить"
-		primary.grab_focus()
+		detail.text = Trails.NAMES[trail]+"\nОрехи   %d / %d" % [nuts,total]
+		resume.text = "Продолжить"
+		switch_to("summary",resume)
 	else:
-		primary.release_focus()
+		resume.release_focus()
 
 func set_health(value: int) -> void:
 	hearts = value
-	for i in range(3):
-		var heart: TextureRect = heart_row.get_child(i) as TextureRect
+	for i in 3:
+		var heart := heart_row.get_child(i) as TextureRect
 		heart.modulate = Color.WHITE if i < value else Color(.35,.46,.43,.55)
 
 func set_nuts(value: int) -> void:
 	nuts = value
 	counter.text = "%d / %d" % [value,total]
-	counter.pivot_offset = counter.size*.5
-	var tween := create_tween()
-	counter.scale = Vector2(1.16,1.16)
-	tween.tween_property(counter,"scale",Vector2.ONE,.18)
+	if not Trails.option("calm"):
+		counter.pivot_offset = counter.size*.5
+		var tween := create_tween()
+		counter.scale = Vector2(1.16,1.16)
+		tween.tween_property(counter,"scale",Vector2.ONE,.18)
 
 func show_result() -> void:
 	completed = true
@@ -281,21 +426,20 @@ func show_result() -> void:
 	pause_button.hide()
 	overlay.show()
 	configure(trail)
-	subtitle.text = Trails.NAMES[trail]
-	title.text = "Уровень пройден!"
-	title.add_theme_font_size_override("font_size",48)
-	detail.text = "Орехи:  %d / %d\nВремя:  %02d:%02d" % [nuts,total,int(elapsed)/60,int(elapsed)%60]
-	primary.text = "Дальше  ·  " + Trails.NAMES[trail+1] if trail+1 < Trails.NAMES.size() else "К первой тропе"
-	if trail == Trails.NAMES.size()-1:
-		title.text = "Белочка дома!"
-	footer.text = "Все орехи дома." if nuts == total else "До следующей лесной прогулки."
-	primary.grab_focus()
+	title.text = "Белочка дома!" if trail==3 else "Тропа пройдена!"
+	detail.text = Trails.NAMES[trail]+"\nОрехи  %d / %d     ·     %02d:%02d" % [nuts,total,int(elapsed)/60,int(elapsed)%60]
+	if Trails.star(trail):
+		detail.text += "\nЗвезда тропы открыта!"
+	resume.text = "Дальше  ·  " + Trails.NAMES[trail+1] if trail+1 < Trails.NAMES.size() else "К первой тропе"
+	switch_to("summary",resume)
 
 func death_fade() -> void:
 	active = false
 	sync_controls()
 	note.hide()
 	panel.hide()
+	backdrop.hide()
+	shade.hide()
 	overlay.color = Color(.055,.13,.145,0)
 	overlay.show()
 	var tween := create_tween()

@@ -9,14 +9,15 @@ func _draw() -> void:
 		3: signs = [[Vector2(710,630),"БЕГ",18],[Vector2(9410,330),"ПАРИ",18],[Vector2(13550,440),"ДОМ",18]]
 	for item in signs:
 		var at: Vector2 = item[0]
-		draw_line(at,at-Vector2(0,67),Color("635943"),8.0,true)
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color("795b3e")
-		box.border_color = Color("434e3f")
-		box.set_border_width_all(3)
-		box.set_corner_radius_all(7)
-		draw_style_box(box,Rect2(at-Vector2(49,91),Vector2(98,39)))
-		draw_line(at+Vector2(-41,-87),at+Vector2(41,-87),Color("c89c69"),1.5,true)
+		draw_line(at,at-Vector2(0,67),Color("512c29"),11.,true)
+		draw_line(at-Vector2(2,3),at-Vector2(2,67),Color("b37943"),3.,true)
+		var shape := PackedVector2Array([at+Vector2(-51,-91),at+Vector2(44,-91),at+Vector2(66,-71),at+Vector2(44,-51),at+Vector2(-51,-51),at+Vector2(-51,-91)])
+		draw_colored_polygon(shape.slice(0,5),Color("85442d"))
+		draw_polyline(shape,Color("512c29"),5.,true)
+		draw_polyline(PackedVector2Array([at+Vector2(-49,-87),at+Vector2(43,-87),at+Vector2(59,-72)]),Color("e5a760"),2.,true)
+		for dx in [-43,46]:
+			draw_circle(at+Vector2(dx,-70),3.,Color("48232c"))
+			draw_circle(at+Vector2(dx,-71),2.,Color("ffca80"))
 		var text_value: String = item[1]
 		var font_size: int = item[2]
 		var text_width: float = font.get_string_size(text_value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x

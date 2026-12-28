@@ -1,6 +1,8 @@
 class_name Squirrel
 extends CharacterBody2D
 
+const Trails = preload("res://scripts/level/trails.gd")
+
 signal nut_collected
 signal health_changed(value: int)
 signal died
@@ -33,6 +35,7 @@ var wall_grace: float = 0.0
 var wall_detach: float = 0.0
 var squash: Vector2 = Vector2.ONE
 var spring_flight := false
+var corner_hit := KinematicCollision2D.new()
 var dust_clock: float = 0.0
 @onready var art: Node2D = $Visual
 
@@ -70,7 +73,7 @@ func _physics_process(dt: float) -> void:
 	if input_lock <= 0.0:
 		var rate := acceleration if grounded else air_acceleration
 		if grounded and axis * velocity.x <= 0.0:
-			rate *= 1.30 if axis != 0.0 else 1.22
+			rate *= 1.52 if axis != 0.0 else 1.35
 		velocity.x = move_toward(velocity.x, axis * run_speed, rate * dt)
 	var touching: bool = is_on_wall_only() and wall_detach <= 0.0
 	if touching:
@@ -116,6 +119,8 @@ func _physics_process(dt: float) -> void:
 		state = "glide"
 	if wall_detach > 0.0 and velocity.y < 0.0:
 		state = "wall_jump"
+	if velocity.y < -40.0 and not touching:
+		correct_ceiling(dt)
 	var impact := velocity.y
 	move_and_slide()
 	if is_on_floor():
@@ -132,11 +137,28 @@ func _physics_process(dt: float) -> void:
 			dust_clock = 0.12
 			feedback.emit(global_position, "step")
 	if invulnerability > 0.0:
-		art.modulate.a = 0.38 if sin(invulnerability * 44.0) > 0.0 else 1.0
+		art.modulate.a = 0.82 + .17 * cos(invulnerability * 15.0) if Trails.option("calm") == 0 else .86
 	else:
 		art.modulate.a = 1.0
 	if global_position.y > 1060.0:
 		die()
+
+# Nudge a grazing capsule past a corner only after testing both legs of
+# the move. A ceiling over the centre or a blocked side always wins.
+func correct_ceiling(dt: float) -> void:
+	var motion := velocity * dt
+	if not test_move(global_transform,motion,corner_hit):
+		return
+	var n := corner_hit.get_normal()
+	if n.y < .18 or absf(n.x) < .28:
+		return
+	for distance in range(1,5):
+		var slide := Vector2(signf(n.x)*distance,0.0)
+		if test_move(global_transform,slide):
+			return
+		if not test_move(global_transform.translated(slide),motion):
+			global_position += slide
+			return
 
 func spring_jump() -> void:
 	spring_flight = true
@@ -157,6 +179,9 @@ func bounce() -> void:
 
 func hurt(source_x: float) -> void:
 	if locked or invulnerability > 0.0:
+		return
+	if Trails.option("gentle") == 1:
+		invulnerability = .6
 		return
 	health -= 1
 	health_changed.emit(health)

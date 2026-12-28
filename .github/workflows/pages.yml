@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot 4.5.1 and single-threaded templates
@@ -36,14 +36,11 @@ jobs:
       - name: Import, test and export
         run: |
           set -euo pipefail
-          godot --headless --import
-          for scene in Tests Traverse; do
-            timeout 90 godot --headless --fixed-fps 120 "tests/$scene.tscn"
-          done
-          mkdir -p build
-          godot --headless --export-release Web build/index.html
-          for file in build/index.{html,js,pck,wasm}; do test -s "$file"; done
-          cp docs/GODOT_COPYRIGHT.txt build/
+          python3 tools/release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcornRush-Web-Build
+          path: build/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build

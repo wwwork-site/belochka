@@ -1,6 +1,12 @@
 extends Node
 var sounds: Dictionary = {}
 var voices: Array[AudioStreamPlayer] = []
+const Trails = preload("res://scripts/level/trails.gd")
+var ambient := AudioStreamPlayer.new()
+var fx_db := 0.0
+var chain := 0
+var last_nut := -10.0
+var playing_id := -1
 var music: AudioStreamPlayer
 var voice_index: int = 0
 var muted: bool = false
@@ -19,16 +25,28 @@ func _ready() -> void:
 		add_child(voice)
 		voices.append(voice)
 	music = AudioStreamPlayer.new()
-	music.stream = load("res://assets/audio/forest.wav")
-	music.volume_db = -17.0
 	add_child(music)
-	music.finished.connect(func() -> void: music.play())
-	if not OS.has_feature("web"):
-		music.play()
+	add_child(ambient)
+	apply_settings()
 
-func start_music() -> void:
+func gain(key: String) -> float:
+	var step := Trails.option(key,4)
+	return -80.0 if step == 0 else linear_to_db(float(step)/4.0)
+
+func apply_settings() -> void:
+	music.volume_db = -14 + gain("music")
+	ambient.volume_db = -23 + gain("ambient")
+	fx_db = gain("effects")
+
+func start_music(id := 0) -> void:
+	if playing_id != id:
+		playing_id = id
+		music.stream = load("res://assets/audio/trail%d.ogg" % id)
+		ambient.stream = load("res://assets/audio/air%d.ogg" % id)
 	if not music.playing:
 		music.play()
+	if not ambient.playing:
+		ambient.play()
 
 func play_sfx(key: String, gain_db: float = 0.0) -> void:
 	if not sounds.has(key):
@@ -40,7 +58,12 @@ func play_sfx(key: String, gain_db: float = 0.0) -> void:
 	# Adapted from Godot 2D Platformer try_jump(), see docs/GODOT_DEMOS_LICENSE.md.
 	if key == "spring":
 		voice.pitch_scale = 1.5
-	voice.volume_db = gain_db + (-18.0 if key in ["land","glide"] else -10.0)
+	if key == "nut":
+		var now := Time.get_ticks_msec()*.001
+		chain = (chain+1)%6 if now-last_nut < 1.8 else 0
+		last_nut = now
+		voice.pitch_scale = pow(2.0,[0,2,4,7,9,12][chain]/12.0)
+	voice.volume_db = fx_db + gain_db + (-18.0 if key in ["land","glide"] else -10.0)
 	voice.play()
 
 func toggle_mute() -> void:
@@ -54,6 +77,7 @@ func _exit_tree() -> void:
 	if music != null:
 		music.stop()
 		music.stream = null
+	ambient.stop()
 	sounds.clear()
 
 func quit_game() -> void:
@@ -64,6 +88,7 @@ func quit_game() -> void:
 	for voice in voices:
 		voice.stop()
 	music.stop()
+	ambient.stop()
 	# Allow the audio mixer to release playback handles before tree shutdown.
 	await get_tree().create_timer(0.12, true).timeout
 	get_tree().quit()

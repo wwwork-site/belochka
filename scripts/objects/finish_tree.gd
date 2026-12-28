@@ -1,11 +1,12 @@
 extends Node2D
 signal reached
-const TREE: Texture2D = preload("res://assets/sprites/tree.svg")
+const TREE: Texture2D = preload("res://assets/grove/home.png")
 var triggered: bool = false
 var clock: float = 0.0
 var player: Squirrel
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	player = get_tree().get_first_node_in_group("player") as Squirrel
 
 func _process(dt: float) -> void:
@@ -18,7 +19,7 @@ func _process(dt: float) -> void:
 		reached.emit()
 
 func _draw() -> void:
-	draw_texture_rect(TREE, Rect2(-308,-790,620,800), false)
+	draw_texture_rect(TREE, Rect2(-305,-614,610,640), false)
 	var hole := Vector2(0,-108)
 	for i in range(5):
 		var a: float = clock * 0.45 + i * TAU/5.0

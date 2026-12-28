@@ -45,6 +45,7 @@ func _ready() -> void:
 		camera.reset_smoothing()
 		for i in range(checkpoint+1):
 			lamps[i].light()
+	var flock_mask := int(retry.get("birds",0)) if retry.get("scene","") == scene_file_path else 0
 	retry = {}
 	for nut in $Nuts.get_children():
 		if nut.name in picked:
@@ -56,6 +57,8 @@ func _ready() -> void:
 	$FinishTree.reached.connect(finish)
 	hud.set_nuts(nuts)
 	player.locked = true
+	add_child(preload("res://scripts/level/canopy.gd").new())
+	$Canopy.restore(flock_mask)
 	if skip_title:
 		skip_title = false
 		hud.on_primary()
@@ -71,6 +74,7 @@ func _physics_process(_dt: float) -> void:
 				lamps[k].light()
 			effects.burst(lamps[i].position - Vector2(0,102),"nut")
 			Audio.play_sfx("nut",-3)
+			player.nut_collected.emit()
 			hud.flash("Фонарик зажжён!")
 			break
 
@@ -83,7 +87,7 @@ func go_to(index: int) -> void:
 	get_tree().change_scene_to_file(Trails.path(index))
 
 func begin() -> void:
-	Audio.start_music()
+	Audio.start_music(trail)
 	player.locked = false
 
 func on_nut(at: Vector2, id: StringName) -> void:
@@ -97,7 +101,9 @@ func on_nut(at: Vector2, id: StringName) -> void:
 
 func on_feedback(at: Vector2, kind: String) -> void:
 	effects.burst(at,kind)
-	if kind == "hurt":
+	if kind == "step":
+		Audio.play_sfx("land",-15)
+	elif kind == "hurt":
 		camera.shake(.7)
 	elif kind in ["stomp","stun"]:
 		camera.shake(.3)
@@ -109,7 +115,7 @@ func on_death() -> void:
 	hud.death_fade()
 	await get_tree().create_timer(.8).timeout
 	if checkpoint >= 0:
-		retry = {"scene":scene_file_path,"index":checkpoint,"picked":saved.duplicate(),"elapsed":hud.elapsed}
+		retry = {"scene":scene_file_path,"index":checkpoint,"picked":saved.duplicate(),"elapsed":hud.elapsed,"birds":$Canopy.saved}
 	restart()
 
 func restart() -> void:
@@ -122,6 +128,7 @@ func finish() -> void:
 		return
 	finishing = true
 	Trails.record(trail,nuts)
+	Trails.record_time(trail,hud.elapsed)
 	player.locked = true
 	player.velocity = Vector2.ZERO
 	player.state = "victory"

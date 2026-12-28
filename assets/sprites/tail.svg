@@ -1,5 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="124" height="140" viewBox="0 0 124 140"><path d="M92 130C56 135 15 111 10 75C3 36 22 6 57 6C89 4 110 29 100 52C94 68 78 64 79 51C78 38 57 36 51 54C43 78 74 89 97 104L111 119Z" fill="#733b37"/>
-<path d="M90 123C44 121 16 99 16 68C16 29 35 9 60 12C88 13 103 33 94 49C90 56 85 53 85 45C82 26 54 30 46 51C34 81 65 98 96 110L103 119Z" fill="#d97244"/>
-<path d="M90 117C57 111 27 90 28 63C30 32 44 21 63 22C79 23 89 32 89 41C74 28 52 37 47 53C39 77 56 96 90 117Z" fill="#f2aa64"/>
-<path d="M38 41Q22 66 42 93Q29 82 26 71L25 54Z" fill="#ffcb81"/>
-<path d="M53 100L65 99L63 106L78 106L79 115Z" fill="#c35e40"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="140">
+<defs>
+<radialGradient id="fur" cx=".29" cy=".19" r=".85"><stop stop-color="#ffca54"/><stop offset=".47" stop-color="#f78222"/><stop offset=".8" stop-color="#d94e21"/><stop offset="1" stop-color="#a02c23"/></radialGradient>
+</defs>
+<path d="M107 127 Q81 140 55 123 L58 130 Q29 121 20 95 L17 102 Q6 83 8 68 L3 71 Q4 52 13 38 L7 40 Q17 19 36 14 L31 11 Q65 -4 89 11 Q113 24 106 53 Q100 76 78 68 Q63 62 70 48 Q58 48 58 65 Q57 83 92 95 Q117 104 107 127Z" fill="url(#fur)" stroke="#592236" stroke-width="5.6" stroke-linejoin="round"/>
+<path d="M90 122 Q46 111 38 80 L36 91 Q27 69 36 46 L26 58 Q37 25 65 26 Q94 25 97 43 Q88 32 77 36 Q43 42 51 75 Q54 95 90 122" fill="#ffb636"/>
+<path d="M66 46 Q70 32 85 35 Q103 36 103 28 Q111 61 90 66 Q68 69 73 49 Q75 43 83 47 Q75 40 66 46" fill="#fff0bb"/>
+<path d="M76 52 Q78 47 85 52 Q79 53 83 57 Q94 61 102 46 Q95 68 81 61 Q75 59 76 52" fill="#ffa751"/>
+<path d="M11 56 Q21 24 51 18 L46 14 Q74 5 91 17 Q51 10 22 45 L25 37Z" fill="#ffed91"/>
+<path d="M18 68 Q28 103 57 113 L49 103 Q70 118 92 122 Q59 129 42 113 L45 120 Q22 106 18 68" fill="#bc3c27"/>
+</svg>

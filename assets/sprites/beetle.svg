@@ -1,7 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="94" height="60" viewBox="0 0 94 60"><path d="M15 41L8 51M29 44L24 55M60 43L65 54M72 40L82 49" stroke="#233d40" stroke-width="6" stroke-linecap="round"/>
-<path d="M11 38Q8 8 39 7Q70 3 77 34L78 43Q45 56 11 38Z" fill="#223c40"/>
-<path d="M16 35Q15 12 41 12Q66 11 72 36Q43 47 16 35Z" fill="#638c6a"/>
-<path d="M21 27Q24 12 42 14L39 36Q26 38 21 27" fill="#a2b67a"/>
-<path d="M45 12L45 40" stroke="#334f49" stroke-width="3"/><path d="M57 20L65 29" stroke="#b9c488" stroke-width="4" stroke-linecap="round"/>
-<ellipse cx="75" cy="37" rx="15" ry="12" fill="#344e49"/><path d="M78 26L81 17L87 16" stroke="#233d40" stroke-width="3" fill="none"/>
-<ellipse cx="81" cy="33" rx="4" ry="5" fill="#ffe9b8"/><circle cx="82" cy="34" r="2" fill="#243b40"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="94" height="60" viewBox="0 0 94 60">
+ <defs><linearGradient id="shell" x2=".3" y2="1"><stop stop-color="#dbff8a"/><stop offset=".45" stop-color="#40c897"/><stop offset="1" stop-color="#117177"/></linearGradient></defs>
+ <g stroke="#252045" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M19 38L9 51M31 40L27 55M55 44L60 54M72 40L80 51" stroke-width="6"/>
+ <path d="M8 36C6 -3 64 -6 70 34C69 54 20 52 8 36" fill="url(#shell)" stroke-width="4.5"/>
+ <path d="M10 34Q34 45 66 32L64 42Q35 54 10 38Z" fill="#53618a" stroke-width="3"/>
+ <path d="M40 7Q54 16 50 36M73 25Q74 9 85 13" stroke-width="3" fill="none"/>
+ <circle cx="86" cy="13" r="4" fill="#ffaf36" stroke-width="2"/>
+ <path d="M54 39C53 16 87 11 91 34C95 53 58 56 54 39" fill="#345071" stroke-width="3.5"/>
+ </g>
+ <path d="M15 26Q20 9 37 11Q22 17 15 26" fill="#feffc0"/>
+ <circle cx="31" cy="25" r="6.4" fill="#226470"/><circle cx="42" cy="17" r="3" fill="#fcfeac"/>
+ <ellipse cx="76" cy="32" rx="9" ry="10" fill="#fff7ca"/><ellipse cx="79" cy="33" rx="6.2" ry="8" fill="#211633"/>
+ <circle cx="77" cy="30" r="2.7" fill="white"/><ellipse cx="64" cy="40" rx="4.6" ry="2.5" fill="#ff988d"/>
+ <path d="M78 43Q82 47 86 43" stroke="#181837" stroke-width="1.8" fill="none"/>
+</svg>

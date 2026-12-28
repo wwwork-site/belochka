@@ -238,6 +238,7 @@ func run() -> void:
 	for voice in Audio.voices:
 		voice.stop()
 	Audio.music.stop()
+	Audio.ambient.stop()
 	OS.delay_msec(120)
 	await frames(4)
 	print("RESULT: ",checks-failures,"/",checks," checks passed")

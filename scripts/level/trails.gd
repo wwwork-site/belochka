@@ -3,20 +3,70 @@ extends RefCounted
 const NAMES := ["Родной лес", "Грибные горки", "Речные острова", "Светлячки"]
 const SCENES := ["Level", "Mushrooms", "River", "Fireflies"]
 const SAVE := "user://trails.cfg"
+const VERSION := 2
 static var records := ConfigFile.new()
 static var loaded := false
+static var writable := true
 
 static func path(index: int) -> String:
 	return "res://scenes/level/%s.tscn" % SCENES[index]
 
+static func ensure_loaded() -> void:
+	if loaded:
+		return
+	loaded = true
+	if DisplayServer.get_name() == "headless":
+		return
+	for source in [SAVE,SAVE+".bak"]:
+		if FileAccess.file_exists(source) and records.load(source) == OK:
+			# V1 stored only the nuts section. Keep it untouched.
+			writable = int(records.get_value("meta","version",1)) <= VERSION
+			return
+		records.clear()
+
+static func persist() -> void:
+	if not writable or DisplayServer.get_name() == "headless":
+		return
+	records.set_value("meta","version",VERSION)
+	if records.save(SAVE+".tmp") != OK:
+		push_warning("Session only: couldn't write save")
+		return
+	var previous := ConfigFile.new()
+	if previous.load(SAVE) == OK:
+		previous.save(SAVE+".bak")
+	if DirAccess.rename_absolute(SAVE+".tmp",SAVE) != OK:
+		push_warning("Session only: couldn't replace save")
+
 static func best(index: int) -> int:
-	if not loaded:
-		loaded = true
-		records.load(SAVE)
-	return int(records.get_value("nuts", SCENES[index], -1))
+	ensure_loaded()
+	return clampi(int(records.get_value("nuts",SCENES[index],-1)),-1,20)
 
 static func record(index: int, count: int) -> void:
 	if count > best(index):
 		records.set_value("nuts", SCENES[index], count)
-		if DisplayServer.get_name() != "headless" and records.save(SAVE) != OK:
-			push_warning("Records available only for this session")
+		persist()
+
+static func option(key: String, fallback: int = 0) -> int:
+	ensure_loaded()
+	return clampi(int(records.get_value("options",key,fallback)),0,4)
+
+static func set_option(key: String, value: int) -> void:
+	ensure_loaded()
+	records.set_value("options",key,value)
+	persist()
+
+static func star(index: int) -> bool:
+	return option("secret%d" % index) == 1
+
+static func save_star(index: int) -> void:
+	set_option("secret%d" % index,1)
+
+static func best_time(index: int) -> float:
+	ensure_loaded()
+	return float(records.get_value("time",SCENES[index],0.0))
+
+static func record_time(index: int, seconds: float) -> void:
+	var previous := best_time(index)
+	if seconds > 0 and (previous <= 0 or seconds < previous):
+		records.set_value("time",SCENES[index],seconds)
+		persist()
