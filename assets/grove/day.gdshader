@@ -1,6 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 uniform int trail;
+uniform bool focus_mode = false;
 uniform float river_y = 1.0;
 uniform float seconds;
 uniform vec2 shift;
@@ -31,6 +32,10 @@ void fragment() {
 		c += vec3(.78,.44,.08)*amber;
 	} else {
 		c = mix(c,vec3(.34,.70,.65),.19);
+	}
+	if (focus_mode) {
+		float luma = dot(c,vec3(.299,.587,.114));
+		c = mix(c,vec3(luma),.47)*.59 + vec3(.045,.076,.095);
 	}
 	COLOR = vec4(c,1.);
 }

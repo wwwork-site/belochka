@@ -20,7 +20,7 @@ func layout() -> void:
 	modulate.a = 1.0 - .25 * mini(2,Trails.option("opacity"))
 	var edge := maxf(size.x*.061,54)
 	var x := edge+82*factor
-	var y := size.y-138*factor
+	var y := size.y-103*factor
 	var jump := size.x-edge-100*factor
 	if Trails.option("mirror"):
 		jump = edge+100*factor

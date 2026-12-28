@@ -5,6 +5,7 @@ var grade := ShaderMaterial.new()
 var elapsed := 0.0
 var view := Rect2()
 var trail: int
+var contrast := -1
 
 func _ready() -> void:
 	trail = get_parent().trail
@@ -16,6 +17,10 @@ func _ready() -> void:
 	add_child(sky)
 
 func _process(dt: float) -> void:
+	var mode := Trails.option("contrast")
+	if mode != contrast:
+		contrast = mode
+		grade.set_shader_parameter("focus_mode",mode == 1)
 	var calm := Trails.option("calm") == 1
 	if trail == 2 and not calm:
 		elapsed += dt

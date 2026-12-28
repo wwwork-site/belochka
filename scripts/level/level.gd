@@ -41,7 +41,7 @@ func _ready() -> void:
 		hud.elapsed = retry.elapsed
 		player.position = lamps[checkpoint].position
 		player.invulnerability = 2.0
-		camera.position = player.position + Vector2(90,-140)
+		camera.position.x = player.position.x + 90
 		camera.reset_smoothing()
 		for i in range(checkpoint+1):
 			lamps[i].light()

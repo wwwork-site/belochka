@@ -17,7 +17,12 @@ static func ensure_loaded() -> void:
 	loaded = true
 	if DisplayServer.get_name() == "headless":
 		return
-	for source in [SAVE,SAVE+".bak"]:
+	var sources := [SAVE,SAVE+".bak"]
+	# Godot also namespaces Web saves by project name inside IndexedDB.
+	if OS.has_feature("web") or OS.get_name() in ["Windows","Linux","macOS"]:
+		var previous := OS.get_user_data_dir().get_base_dir().path_join("Acorn Rush/trails.cfg")
+		sources.append_array([previous,previous+".bak"])
+	for source in sources:
 		if FileAccess.file_exists(source) and records.load(source) == OK:
 			# V1 stored only the nuts section. Keep it untouched.
 			writable = int(records.get_value("meta","version",1)) <= VERSION
@@ -70,3 +75,23 @@ static func record_time(index: int, seconds: float) -> void:
 	if seconds > 0 and (previous <= 0 or seconds < previous):
 		records.set_value("time",SCENES[index],seconds)
 		persist()
+
+# The album accumulates sightings across runs. A trail star still requires a full flock.
+static func sightings(index: int) -> int:
+	if star(index): return 7
+	return int(records.get_value("flock",SCENES[index],0)) & 7
+
+static func discover(index: int, slot: int) -> bool:
+	var before := sightings(index)
+	var mask := before | (1 << slot)
+	if before == mask: return false
+	records.set_value("flock",SCENES[index],mask)
+	persist()
+	return true
+
+static func count_birds() -> int:
+	var total := 0
+	for i in SCENES.size():
+		var bits := sightings(i)
+		for j in 3: total += (bits >> j) & 1
+	return total

@@ -1,6 +1,7 @@
 extends Control
 
 const Trails = preload("res://scripts/level/trails.gd")
+const Flock = preload("res://scripts/ui/flock.gd")
 const POINTS := [Vector2(165,375), Vector2(435,225), Vector2(712,398), Vector2(993,237)]
 const NUT = preload("res://assets/sprites/nut.svg")
 var page := "home"
@@ -41,6 +42,23 @@ func _draw() -> void:
 				draw_circle(p,6,Color("ffae2b"))
 		draw_texture_rect(NUT,Rect2(440,462,59,67),false)
 		draw_texture_rect(NUT,Rect2(487,487,46,52),false)
+	elif page == "album":
+		for i in 4:
+			var x := 30+i*278
+			var tint := Color(["377456","9d4a36","247584","50447a"][i])
+			var paper := StyleBoxFlat.new()
+			paper.set_corner_radius_all(27)
+			paper.set_border_width_all(3)
+			paper.bg_color = tint.darkened(.34)
+			paper.border_color = Color("ffdfa8")
+			draw_style_box(paper,Rect2(x,96,260,379))
+			var mask := Trails.sightings(i)
+			for j in 3:
+				var at := Vector2(x+47,204+99*j)
+				var seen := (mask & (1<<j)) != 0
+				draw_line(at+Vector2(-29,-49),at+Vector2(184,-49),Color("fff4d53a"),2)
+				draw_circle(at,36,tint.lightened(.16) if seen else tint.darkened(.5),true,-1,true)
+				Flock.paint(self,at,i*3+j,1.19,clock if seen else 0.0,seen)
 	elif page == "map":
 		for i in 3:
 			var a: Vector2 = POINTS[i]

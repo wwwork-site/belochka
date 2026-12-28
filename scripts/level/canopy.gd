@@ -14,6 +14,8 @@ var birds: Array[Vector2] = []
 var saved := 0
 var clock := 0.0
 var tip := false
+const Flock = preload("res://scripts/ui/flock.gd")
+var slots: Array[int] = []
 var flock: Array[Vector2] = []
 @onready var world = get_parent()
 @onready var p: Squirrel = world.player
@@ -47,6 +49,7 @@ func restore(mask: int) -> void:
 	saved = mask
 	for i in birds.size():
 		if saved & (1<<i):
+			slots.append(i)
 			flock.append(p.position-Vector2(0,90))
 
 func _physics_process(dt: float) -> void:
@@ -66,16 +69,20 @@ func _physics_process(dt: float) -> void:
 			world.hud.flash(STORIES[world.trail])
 		if not (saved & (1<<i)) and (p.position-Vector2(0,31)).distance_to(birds[i])<60:
 			saved |= 1<<i
+			slots.append(i)
 			flock.append(birds[i])
+			var fresh := Trails.discover(world.trail,i)
 			p.nut_collected.emit()
 			p.invulnerability = maxf(p.invulnerability,3.0)
 			world.effects.burst(birds[i],"nut")
 			Audio.play_sfx("finish",-5)
 			if saved == 7:
 				Trails.save_star(world.trail)
-				world.hud.flash("Вся стайка в сборе! На карте сияет звезда")
+				world.hud.flash("Все 12 птенцов дома!" if fresh and Trails.count_birds()==12 else "Вся стайка в сборе! Звезда на карте")
+			elif fresh:
+				world.hud.flash("%s в альбоме   •   %d / 12" % [Flock.NAMES[world.trail*3+i],Trails.count_birds()])
 			else:
-				world.hud.flash("Птенцы  %d / 3   •   В полёте орехи тянутся к тебе" % flock.size())
+				world.hud.flash("Птенцы %d/3  •  В полёте работает магнит" % flock.size())
 	# A flock pulls nearby acorns through open air while the tail is spread.
 	if not flock.is_empty() and p.state == "glide":
 		var center := p.position - Vector2(0,38)
@@ -120,17 +127,10 @@ func _draw() -> void:
 		draw_polyline(PackedVector2Array([Vector2(-12,5),Vector2(0,-7),Vector2(12,5)]),Color.WHITE,5,true)
 	for i in birds.size():
 		if not saved & (1<<i): chick(birds[i],i)
-	for i in flock.size(): chick(flock[i],i)
+	for i in flock.size(): chick(flock[i],slots[i])
 
 func chick(at: Vector2, i: int) -> void:
-	draw_set_transform(at+Vector2(0,sin(clock*4+i)*4))
-	var tint := Color(["ffbf4c","80e5f2","ffa68e"][i])
-	draw_circle(Vector2.ZERO,30,Color(1,.84,.3,.18))
-	draw_circle(Vector2.ZERO,20,Color("453846"),true,-1,true)
-	draw_circle(Vector2.ZERO,17,tint,true,-1,true)
-	draw_circle(Vector2(1,7),10,Color("fff6da"))
-	for side in [-1,1]:
-		draw_circle(Vector2(side*18,sin(clock*18+i)*6),7,tint,true,-1,true)
-		draw_circle(Vector2(side*7,-4),3.6,Color("382239"))
-		draw_circle(Vector2(side*7-1,-5),1.3,Color.WHITE)
-	draw_colored_polygon(PackedVector2Array([Vector2(-5,0),Vector2(5,0),Vector2(0,6)]),Color("dc6732"))
+	var pos := at + Vector2(0,sin(clock*4+i)*4)
+	draw_set_transform(Vector2.ZERO)
+	draw_circle(pos,31,Color(1,.84,.3,.18))
+	Flock.paint(self,pos,world.trail*3+i,1.05,clock)

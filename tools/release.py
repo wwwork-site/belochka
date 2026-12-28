@@ -33,9 +33,9 @@ with tempfile.TemporaryDirectory() as work:
     if sha and not re.fullmatch('[0-9a-f]{40}',sha):
         raise SystemExit('Invalid commit')
     build = (sha or digest.hexdigest())[:12]
-    name = 'acorn-'+build
-    version = '1.0.0-DE '+build
-    cfg.write_text(cfg.read_text().replace('config/version="1.0.0-DE"',f'config/version="{version}"'))
+    name = 'belochka-'+build
+    version = '1.1.0 '+build
+    cfg.write_text(cfg.read_text().replace('config/version="1.1.0"',f'config/version="{version}"'))
     if version not in cfg.read_text(): raise SystemExit('Version injection failed')
     run(src,'--import')
     for scene in ['Tests','Traverse','Trails','Canopy']:
@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as work:
     shutil.copy(src/'tools/check_pack.gd',empty)
     run(empty,'--script','check_pack.gd','--',str(stage/(name+'.pck')))
     page = stage/(name+'.html')
-    html = page.read_text()
+    html = page.read_text().replace('lang="en"','lang="ru"')
     for suffix in ['js','wasm','pck']:
         if name+'.'+suffix not in html: raise SystemExit('Unexpected loader')
     probe = (src/'tools/version_check.js').read_text().replace('__AR_BUILD__',build)

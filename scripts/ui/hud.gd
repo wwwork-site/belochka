@@ -9,7 +9,7 @@ const SETTINGS := {
 	"large":"Кнопки", "opacity":"Яркость кнопок", "mirror":"Прыжок"
 }
 const OPTIONS := {
-	"gentle":["Приключение","Прогулка"], "calm":["Обычное","Спокойное"],
+	"contrast":["Обычный","Высокий"], "gentle":["Приключение","Прогулка"], "calm":["Обычное","Спокойное"],
 	"large":["Обычные","Большие"], "mirror":["Справа","Слева"],
 	"opacity":["100%","75%","50%"]
 }
@@ -33,6 +33,12 @@ var shade := ColorRect.new()
 var home := Control.new()
 var summary := Control.new()
 var settings := Control.new()
+const Flock = preload("res://scripts/ui/flock.gd")
+var album := Control.new()
+var album_title: Label
+var album_back: Button
+var album_source := "home"
+var portraits: Array[Label] = []
 var atlas := Control.new()
 var tally: Label
 var title: Label
@@ -143,10 +149,11 @@ func _ready() -> void:
 	overlay.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	place(overlay,panel,0,0,1160,680)
-	for page in [home,atlas,settings,summary]:
+	for page in [home,atlas,settings,summary,album]:
 		place(panel,page,0,0,1160,680)
 	build_home()
 	build_map()
+	build_album()
 	if bool(Trails.option("mute")) != Audio.muted:
 		Audio.toggle_mute()
 	build_settings()
@@ -175,28 +182,29 @@ func build_home() -> void:
 	actor.remove_from_group("player")
 	actor.set_physics_process(false)
 	home.visibility_changed.connect(func() -> void: actor.art.set_process(home.is_visible_in_tree()))
-	for i in 2:
-		var logo := label(["ACORN","RUSH"][i],119 if i==0 else 127,["fff0b6","ffb840"][i],19)
-		logo.add_theme_color_override("font_outline_color",Color("492e23"))
-		logo.add_theme_color_override("font_shadow_color",Color("492e23"))
-		logo.add_theme_constant_override("shadow_offset_y",10)
-		logo.add_theme_constant_override("shadow_outline_size",18)
-		place(home,logo,556,46+i*105,536,157)
-		logo.pivot_offset = logo.size*.5
-		logo.rotation_degrees = -4
+	var logo := label("Белочка",125,"ffcb54",19)
+	logo.add_theme_color_override("font_outline_color",Color("482239"))
+	logo.add_theme_color_override("font_shadow_color",Color("482239"))
+	logo.add_theme_constant_override("shadow_offset_y",10)
+	logo.add_theme_constant_override("shadow_outline_size",18)
+	place(home,logo,526,64,590,169)
+	logo.pivot_offset = logo.size*.5
+	logo.rotation_degrees = -4
+	place(home,label("Лесные тропы",38,"fff4ca",10),606,219,438,76)
 	primary = button("   Играть",on_primary,true,42)
-	place(home,primary,618,351,410,97)
+	place(home,primary,618,313,410,97)
 	var play := Polygon2D.new()
 	play.polygon = PackedVector2Array([Vector2(104,30),Vector2(104,68),Vector2(134,49)])
 	play.color = Color("64371f")
 	primary.add_child(play)
-	place(home,button("Карта леса",show_map),574,473,239,79)
-	place(home,button("Настройки",show_settings),827,473,239,79)
+	place(home,button("Карта леса",show_map),574,430,239,79)
+	place(home,button("Настройки",show_settings),827,430,239,79)
+	place(home,button("Альбом птенцов",show_album,false,28),617,526,412,74)
 	footer = label("",21)
-	place(home,footer,451,568,710,52)
+	place(home,footer,451,610,710,52)
 	update_help()
 	var version := str(ProjectSettings.get_setting("application/config/version","4"))
-	place(home,label("Definitive Edition  ·  "+version,20),36,617,580,43)
+	place(home,label("Версия  "+version,20),40,612,394,43)
 
 func build_map() -> void:
 	place(atlas,label("Карта леса",56,"ffe69b",10),230,2,700,88)
@@ -213,20 +221,51 @@ func build_map() -> void:
 		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		hit.pressed.connect(pick.pressed.emit)
 		place(atlas,hit,p.x-65,p.y-65,130,129)
-	place(atlas,button("Назад",back,true),430,578,300,77)
+	place(atlas,button("Назад",back,true),250,578,273,77)
+	place(atlas,button("Альбом птенцов",show_album),542,578,366,77)
+
+func build_album() -> void:
+	album_title = label("",49,"ffe392",9)
+	place(album,album_title,50,2,1060,84)
+	album_back = button("Назад",close_album,true)
+	place(album,album_back,435,576,290,77)
+	for i in 4:
+		var x := 30 + 278*i
+		place(album,label(Trails.NAMES[i],26,"ffe4a9"),x,102,260,53)
+		for j in 3:
+			var caption := label("",23,"fff5dc",3)
+			portraits.append(caption)
+			place(album,caption,x+75,162+j*99,174,82)
+	place(album,label("Прыгни с места на белом цветке и поднимись к гнезду",26),30,477,1100,74)
+
+func show_album() -> void:
+	album_source = panel.page
+	album_title.text = "Альбом птенцов   ·   %d / 12" % Trails.count_birds()
+	for i in 12:
+		var seen := Trails.sightings(i/3) & (1<<(i%3))
+		portraits[i].text = Flock.NAMES[i] if seen else "Гнездо %d" % (i%3+1)
+	switch_to("album",album_back)
+
+func close_album() -> void:
+	if album_source == "map": show_map()
+	else: back()
 
 func select_trail(index: int) -> void:
 	if not rotate.visible:
 		trail_requested.emit(index)
 
 func build_settings() -> void:
+	place(settings,button("Назад",back,false,29),99,17,192,73)
 	place(settings,label("Настройки",54),200,10,760,86)
 	for i in SETTINGS.size():
 		var key: String = SETTINGS.keys()[i]
 		var field := button("",adjust.bind(key),false,27)
 		place(settings,field,99+(i%2)*495,112+floori(i/2.0)*94,468,79)
 		fields[key] = field
-	place(settings,label("В режиме «Прогулка» друзья в лесу не отнимают сердечки.",26),50,484,1060,64)
+	var contrast := button("",adjust.bind("contrast"),false,27)
+	fields["contrast"] = contrast
+	place(settings,contrast,99,488,468,69)
+	place(settings,label("В «Прогулке» звери и колючки\nне отнимают сердечки.",23),590,484,470,76)
 	secondary = button("",toggle_sound)
 	place(settings,secondary,204,566,357,80)
 	place(settings,button("Готово",back,true),580,566,357,80)
@@ -248,7 +287,7 @@ func update_sound() -> void:
 	for key in fields:
 		var value := Trails.option(key,0 if OPTIONS.has(key) else 4)
 		var caption: String = OPTIONS[key][value%OPTIONS[key].size()] if OPTIONS.has(key) else str(value*25)+"%"
-		fields[key].text = SETTINGS[key]+"   ·   "+caption
+		fields[key].text = str(SETTINGS.get(key,"Контраст"))+"   ·   "+caption
 
 func build_summary() -> void:
 	title = label("",56,"ffde85",10)
@@ -267,6 +306,7 @@ func switch_to(page: String, focus: Button) -> void:
 	home.visible = page == "home"
 	settings.visible = page == "settings"
 	atlas.visible = page == "map"
+	album.visible = page == "album"
 	summary.visible = page == "summary"
 	shade.color = Color("00000000") if home.visible else (Color("0e342f55") if atlas.visible else Color("0e342fbc"))
 	focus.grab_focus()
@@ -322,10 +362,21 @@ func flash(message: String) -> void:
 
 func check_orientation() -> void:
 	var size := get_viewport().get_visible_rect().size
-	panel.position = (size-panel.size)*.5
-	note.size = Vector2(size.x,54)
-	note.position = Vector2(0,109 if note.get_minimum_size().x > size.x - 858 else 34)
+	# Keep the full panel and both exit controls inside a padded viewport.
+	var room := size - Vector2(64,64)
+	var fit := clampf(minf(room.x/panel.size.x,room.y/panel.size.y),.01,1.0)
+	panel.scale = Vector2.ONE * fit
+	panel.position = (size-panel.size*fit)*.5
 	var margin := maxf(32,size.x*.064 if touch else 32)
+	# Keep hints in the HUD row, clear of the airborne character.
+	var left := margin + 362.0
+	var right := size.x - margin - 120.0
+	var width := maxf(note.get_minimum_size().x+16.0,1.0)
+	var factor := clampf((right-left)/width,.01,1.0)
+	note.size = Vector2(width,54)
+	note.scale = Vector2.ONE*factor
+	var x := clampf((size.x-width*factor)*.5,left,maxf(left,right-width*factor))
+	note.position = Vector2(x,52.0-27.0*factor)
 	heart_row.get_parent().position.x = margin
 	pause_button.position.x = size.x-margin-pause_button.size.x
 	rotate.visible = touch and size.y > size.x
@@ -364,7 +415,9 @@ func _process(dt: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		if overlay.visible and panel.page in ["settings","map"]:
+		if overlay.visible and panel.page == "album":
+			close_album()
+		elif overlay.visible and panel.page in ["settings","map"]:
 			back()
 		else:
 			toggle_pause()

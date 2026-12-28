@@ -1,4 +1,4 @@
-# Работа над Acorn Rush
+# Работа над игрой «Белочка»
 
 Godot 4.5.1 Standard, GDScript, Compatibility, 120 физических шагов в секунду. Сначала запустите F5 из project.godot либо команды из TESTING.md. Web использует одно ядро и WebGL 2. Держите .uid, .import и .github/workflows/pages.yml под контролем версий. build и .godot остаются локальными.
 

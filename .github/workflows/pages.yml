@@ -1,4 +1,4 @@
-name: Acorn Rush · Pages
+name: Белочка · Pages
 on:
   push:
     branches: [main]
@@ -39,7 +39,7 @@ jobs:
           python3 tools/release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: AcornRush-Web-Build
+          name: Belochka-Web-Build
           path: build/
       - uses: actions/upload-pages-artifact@v3
         with:

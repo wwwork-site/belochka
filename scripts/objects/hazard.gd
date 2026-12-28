@@ -26,12 +26,16 @@ func _physics_process(dt: float) -> void:
 			(body as Squirrel).hurt(global_position.x+width*0.5)
 
 func _draw() -> void:
-	var points := PackedVector2Array()
-	for i in range(15):
-		points.append(Vector2(i * width/14.0, -8.0 + sin(i*1.7)*4.0))
-	draw_polyline(points,Color("663f49"),9,true)
-	for i in range(int(width/21)):
-		var x: float = i*21.0+10
-		draw_colored_polygon(PackedVector2Array([Vector2(x-9,0),Vector2(x-5,-14),Vector2(x+1,-32),Vector2(x+6,-13),Vector2(x+11,0)]),Color("583e4a"))
-		draw_colored_polygon(PackedVector2Array([Vector2(x-4,-9),Vector2(x+1,-30),Vector2(x+5,-10)]),Color("d79885"))
-		draw_circle(Vector2(x+9,-5),4,Color("98515d"))
+	var count := maxi(1,roundi(width/25.0))
+	var gap := width/count
+	var path := PackedVector2Array([Vector2(0,0)])
+	for i in count:
+		path.append(Vector2((i+.5)*gap,-32))
+		path.append(Vector2((i+1)*gap,-5))
+	draw_polyline(path,Color("34152b"),12,true)
+	draw_polyline(path,Color("fff5cb"),8,true)
+	for i in count:
+		var x := gap*(i+.5)
+		draw_colored_polygon(PackedVector2Array([Vector2(x-gap*.55,0),Vector2(x,-32),Vector2(x+gap*.55,0)]),Color("4c182d"))
+		draw_colored_polygon(PackedVector2Array([Vector2(x-gap*.28,-3),Vector2(x,-23),Vector2(x+gap*.28,-3)]),Color("ff4556"))
+	draw_line(Vector2(-1,0),Vector2(width+1,0),Color("421830"),5,true)

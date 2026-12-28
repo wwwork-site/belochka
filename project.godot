@@ -1,8 +1,8 @@
-; Acorn Rush — Godot 4.4+
+; Белочка — Godot 4.4+
 config_version=5
 [application]
-config/name="Acorn Rush"
-config/version="1.0.0-DE"
+config/name="Белочка"
+config/version="1.1.0"
 run/main_scene="res://scenes/level/Level.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://assets/sprites/nut.svg"
