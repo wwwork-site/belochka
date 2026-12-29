@@ -18,11 +18,24 @@ func run() -> void:
 	var lowest_margin := INF
 	var highest_margin := INF
 	var actual_clearance := INF
-	for id in 4:
+	for id in 8:
 		var scene: Node = load(Trails.path(id)).instantiate()
 		view.add_child(scene)
-		if id == 0:
+		if id==0:
 			var hud = scene.hud
+			for screen in [Vector2i(568,320),Vector2i(667,375),Vector2i(740,360),Vector2i(844,390),Vector2i(915,412),Vector2i(1024,768),Vector2i(1280,720),Vector2i(1366,768),Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(3440,1440)]:
+				var ratio := minf(screen.x/1280.,screen.y/720.)
+				view.size = Vector2i(Vector2(screen)/ratio)
+				await get_tree().process_frame
+				for action in [hud.show_settings,hud.show_extra,hud.show_den,hud.show_map,hud.show_album,hud.back]:
+					action.call()
+					await get_tree().process_frame
+					for item in hud.panel.find_children("*","Button",true,false):
+						if item.is_visible_in_tree() and not view.get_visible_rect().encloses(item.get_global_rect()):
+							printerr("Offscreen ",screen," ",item.text)
+							failures += 1
+				hud.back()
+				print("Layout ",screen," cumulative failures=",failures)
 			for dims in [Vector2i(2081,720),Vector2i(1280,960),Vector2i(960,510),Vector2i(1280,720)]:
 				view.size = dims
 				await get_tree().process_frame
@@ -81,15 +94,29 @@ func run() -> void:
 					break
 		print("Trail ",id+1," birds ",grove.flock.size())
 		if not Trails.star(id): failures += 1
+		if not Trails.option("leaf%d"%id) or not Trails.option("gold%d"%id):
+			printerr("Missing upper reward at ",id)
+			failures += 1
+		if id>=4:
+			var vine := scene.get_node("Terrain").get_child(1) as Node2D
+			p.position = vine.position+Vector2(590,-1)
+			p.velocity = Vector2.ZERO
+			for j in 12: await get_tree().physics_frame
+			Input.action_press("jump")
+			for j in 120: await get_tree().physics_frame
+			Input.action_release("jump")
+			if not Trails.option("card%d"%id):
+				printerr("Missing postcard ",id," ",p.position)
+				failures += 1
 		scene.queue_free()
 		await get_tree().process_frame
 	print("Minimum margins (ground / head) ", lowest_margin, " / ", highest_margin)
 	print("Minimum clearance under level floor ",actual_clearance)
 	if lowest_margin < 90 or highest_margin < 10 or actual_clearance < 125: failures += 1
-	print("Album ",Trails.count_birds(),"/12, failures ",failures)
-	if Trails.count_birds()!=12: failures += 1
+	print("Album ",Trails.count_birds(),"/24, failures ",failures)
+	if Trails.count_birds()!=24: failures += 1
 	Audio.music.stop()
-	Audio.ambient.stop()
+	Audio.ambient.stop(); Audio.pulse.stop()
 	for voice in Audio.voices: voice.stop()
 	OS.delay_msec(120)
 	get_tree().quit(int(failures > 0))

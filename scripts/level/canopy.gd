@@ -5,11 +5,16 @@ const ROUTES := [
 	[[405,610,235,210],[4400,580,-230,-260],[10600,580,-255,-290]],
 	[[520,620,225,245],[3700,610,260,275],[7570,600,285,305]],
 	[[455,490,260,305],[3010,570,-280,-320],[8030,455,310,350]],
-	[[540,630,250,255],[3850,600,300,245],[12510,620,-330,-340]]
+	[[540,630,250,255],[3850,600,300,245],[12510,620,-330,-340]],
+	[[390, 600, 240, 265], [7800, 600, -240, -265], [15350, 580, 240, 265]],
+	[[390, 600, 240, 265], [7190, 475, -240, -265], [14480, 480, 240, 265]],
+	[[390, 600, 240, 265], [7465, 390, -240, -265], [15195, 350, 240, 265]],
+	[[390, 600, 240, 265], [7475, 370, -240, -265], [15230, 375, 240, 265]]
 ]
-const STORIES := ["Синичата ищут дорогу домой","Птенцы спрятались в рыжих кронах","Ветер унёс птенцов за реку","Зажги три звёздочки для птенцов"]
+const STORIES := ["Синичата ищут дорогу домой","Птенцы спрятались в рыжих кронах","Ветер унёс птенцов за реку","Зажги три звёздочки для птенцов","Листья укажут путь","Над арками слышен писк","Согрей птенцов в метель","Отнеси стайку к старому дубу"]
 var flowers: Array[Vector2] = []
 var leaves: Array[Vector2] = []
+var models: Array[Node2D] = []
 var birds: Array[Vector2] = []
 var saved := 0
 var clock := 0.0
@@ -28,8 +33,8 @@ func _ready() -> void:
 		var base := Vector2(route[0],route[1])
 		flowers.append(base)
 		var a := base + Vector2(0,-236)
-		var b := a + Vector2(route[2],[-76,-104,20,-60][world.trail])
-		var c := b + Vector2(route[3],[-62,48,-85,-97][world.trail])
+		var b := a + Vector2(route[2],[-76,-104,20,-60][world.trail%4])
+		var c := b + Vector2(route[3],[-62,48,-85,-97][world.trail%4])
 		for spot: Vector2 in [a,b,c]:
 			leaves.append(spot)
 			var body := StaticBody2D.new()
@@ -44,6 +49,11 @@ func _ready() -> void:
 			body.add_child(hit)
 			add_child(body)
 		birds.append(c+Vector2(0,-26))
+		var chick := preload("res://scripts/stage/nestling.gd").new()
+		chick.plumage = world.trail*3+models.size()
+		chick.position = birds.back()
+		add_child(chick)
+		models.append(chick)
 
 func restore(mask: int) -> void:
 	saved = mask
@@ -78,9 +88,9 @@ func _physics_process(dt: float) -> void:
 			Audio.play_sfx("finish",-5)
 			if saved == 7:
 				Trails.save_star(world.trail)
-				world.hud.flash("Все 12 птенцов дома!" if fresh and Trails.count_birds()==12 else "Вся стайка в сборе! Звезда на карте")
+				world.hud.flash("Все 24 птенцов дома!" if fresh and Trails.count_birds()==24 else "Вся стайка в сборе! Звезда на карте")
 			elif fresh:
-				world.hud.flash("%s в альбоме   •   %d / 12" % [Flock.NAMES[world.trail*3+i],Trails.count_birds()])
+				world.hud.flash("%s в альбоме   •   %d / 24" % [Flock.NAMES[world.trail*3+i],Trails.count_birds()])
 			else:
 				world.hud.flash("Птенцы %d/3  •  В полёте работает магнит" % flock.size())
 	# A flock pulls nearby acorns through open air while the tail is spread.
@@ -99,6 +109,11 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	if not Trails.option("calm"): clock += dt
+	for i in models.size():
+		var index := slots.find(i)
+		models[i].flying = index>=0
+		models[i].position = flock[index] if index>=0 else birds[i]
+		models[i].target = p.facing if index>=0 else clampf((p.position.x-birds[i].x)/190.,-.85,.85)
 	queue_redraw()
 
 func _draw() -> void:
@@ -114,23 +129,28 @@ func _draw() -> void:
 			draw_circle(glow,2.3,Color("fff9bc"))
 	for pos in flowers:
 		if absf(pos.x-cx.position.x)>radius: continue
-		draw_set_transform(pos-Vector2(0,18))
+		var close := 1.-smoothstep(16.,84.,p.position.distance_to(pos))
+		var base := pos-Vector2(0,23.-close*6.)
+		draw_set_transform(base)
+		draw_circle(Vector2.ZERO,47,Color(1.,.76,.23,.09+close*.18))
 		for i in 14:
 			var h := fmod(clock*82+i*15,210)
 			var at := Vector2(48*sin(i*3.4+h*.025),-h)
 			draw_line(at,at+Vector2(0,11),Color(1,1,.78,.75*sin(h*PI/210)),3,true)
-		for i in 12:
-			var dir := Vector2.from_angle(i*TAU/12)
-			draw_circle(dir*27,11,Color("f1b45e"),true,-1,true)
-			draw_circle(dir*26-Vector2(0,2),10,Color("fff4d3"),true,-1,true)
-		draw_circle(Vector2.ZERO,22,Color("ee9638"),true,-1,true)
-		draw_polyline(PackedVector2Array([Vector2(-12,5),Vector2(0,-7),Vector2(12,5)]),Color.WHITE,5,true)
-	for i in birds.size():
-		if not saved & (1<<i): chick(birds[i],i)
-	for i in flock.size(): chick(flock[i],slots[i])
-
-func chick(at: Vector2, i: int) -> void:
-	var pos := at + Vector2(0,sin(clock*4+i)*4)
+		for i in 10:
+			var angle := i*TAU/10+.055*sin(clock*2.2)
+			var dir := Vector2.from_angle(angle)
+			var petal_distance := 24.+1.4*sin(clock*3.+2*i)+close*3.
+			draw_set_transform(base+dir*petal_distance,angle,Vector2(1.48,.94))
+			draw_circle(Vector2(0,1),10.4,Color("8f6038"),true,-1,true)
+			draw_circle(Vector2.ZERO,9.6,Color("ffda8e"),true,-1,true)
+			draw_circle(Vector2(1.9,0),8.3,Color("fffae5"),true,-1,true)
+		draw_set_transform(base)
+		draw_circle(Vector2.ZERO,22,Color("9b4e17"),true,-1,true)
+		draw_circle(Vector2(0,-1),20.5,Color("ee8c13"),true,-1,true)
+		draw_circle(Vector2(-1,-5),16,Color("ffaf1e"),true,-1,true)
+		draw_arc(Vector2.ZERO,18,3.53,5.1,14,Color("ffdf7e"),2.6,true)
+		var arrow := PackedVector2Array([Vector2(-10,4),Vector2(0,-6),Vector2(10,4)])
+		draw_polyline(arrow,Color("c96b12"),7,true)
+		draw_polyline(arrow,Color.WHITE,4.6,true)
 	draw_set_transform(Vector2.ZERO)
-	draw_circle(pos,31,Color(1,.84,.3,.18))
-	Flock.paint(self,pos,world.trail*3+i,1.05,clock)

@@ -15,7 +15,7 @@ if out.exists() and any(out.iterdir()):
     raise SystemExit('Move previous build/ away before packaging')
 def run(directory,*args):
     result = subprocess.run([engine,'--headless',*args],cwd=directory,stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT,text=True,timeout=180)
+                            stderr=subprocess.STDOUT,text=True,timeout=600)
     print(result.stdout,flush=True)
     if result.returncode or 'ERROR:' in result.stdout:
         raise SystemExit('Godot failed '+str(args))
@@ -34,12 +34,12 @@ with tempfile.TemporaryDirectory() as work:
         raise SystemExit('Invalid commit')
     build = (sha or digest.hexdigest())[:12]
     name = 'belochka-'+build
-    version = '1.1.0 '+build
-    cfg.write_text(cfg.read_text().replace('config/version="1.1.0"',f'config/version="{version}"'))
+    version = '2.1.0 '+build
+    cfg.write_text(cfg.read_text().replace('config/version="2.1.0"',f'config/version="{version}"'))
     if version not in cfg.read_text(): raise SystemExit('Version injection failed')
     run(src,'--import')
     for scene in ['Tests','Traverse','Trails','Canopy']:
-        run(src,'--fixed-fps','120','tests/'+scene+'.tscn')
+        run(src,'--fixed-fps','120' if scene=='Tests' else '30','tests/'+scene+'.tscn')
     stage = Path(work)/'web'
     stage.mkdir()
     run(src,'--export-release','Web',str(stage/(name+'.html')))

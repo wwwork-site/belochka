@@ -2,6 +2,8 @@ extends Node
 var sounds: Dictionary = {}
 var voices: Array[AudioStreamPlayer] = []
 const Trails = preload("res://scripts/level/trails.gd")
+var pulse := AudioStreamPlayer.new()
+var danger := 0.0
 var ambient := AudioStreamPlayer.new()
 var fx_db := 0.0
 var chain := 0
@@ -27,6 +29,8 @@ func _ready() -> void:
 	music = AudioStreamPlayer.new()
 	add_child(music)
 	add_child(ambient)
+	add_child(pulse)
+	pulse.volume_db = -80
 	apply_settings()
 
 func gain(key: String) -> float:
@@ -41,10 +45,15 @@ func apply_settings() -> void:
 func start_music(id := 0) -> void:
 	if playing_id != id:
 		playing_id = id
+		pulse.stop()
+		pulse.volume_db = -80
+		danger = 0.
+		pulse.stream = load("res://assets/audio/pulse%d.ogg"%id)
 		music.stream = load("res://assets/audio/trail%d.ogg" % id)
 		ambient.stream = load("res://assets/audio/air%d.ogg" % id)
 	if not music.playing:
 		music.play()
+		pulse.play()
 	if not ambient.playing:
 		ambient.play()
 
@@ -78,6 +87,7 @@ func _exit_tree() -> void:
 		music.stop()
 		music.stream = null
 	ambient.stop()
+	pulse.stop()
 	sounds.clear()
 
 func quit_game() -> void:
@@ -89,6 +99,11 @@ func quit_game() -> void:
 		voice.stop()
 	music.stop()
 	ambient.stop()
+	pulse.stop()
 	# Allow the audio mixer to release playback handles before tree shutdown.
 	await get_tree().create_timer(0.12, true).timeout
 	get_tree().quit()
+
+func intensity(dt: float, close: bool) -> void:
+	danger = move_toward(danger,1. if close else 0.,dt*(3 if close else .65))
+	pulse.volume_db = gain("music") + linear_to_db(maxf(.0001,danger*.27))

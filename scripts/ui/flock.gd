@@ -1,7 +1,7 @@
 extends RefCounted
-## Same portraits on the branches, in flight and in the album.
-const NAMES := ["Искорка","Капля","Малинка","Клёныш","Янтарь","Рябинка","Бирюза","Пенка","Лотос","Луна","Соня","Звёздочка"]
-const PLUMAGE := ["ffb42a","53c4fc","ff7389","ff763d","f1c937","cb5176","33c5bb","a5daff","ec8ace","a084f7","688bec","ffc657"]
+## Compact album portraits share their plumage palette with the live rigs.
+const NAMES := ["Искорка","Капля","Малинка","Клёныш","Янтарь","Рябинка","Бирюза","Пенка","Лотос","Луна","Соня","Звёздочка","Огонёк","Корица","Персик","Ирис","Мята","Роса","Снежок","Иней","Вьюга","Рубин","Искра","Сердечко"]
+const PLUMAGE := ["ffb42a","53c4fc","ff7389","ff763d","f1c937","cb5176","33c5bb","a5daff","ec8ace","a084f7","688bec","ffc657","ff9332","de8760","ffbc98","9685ff","4deca2","6ddbfa","e2f8ff","82bdfa","b5d5fe","ff4265","ffac29","ff86cd"]
 const INK := Color("38213b")
 
 static func paint(canvas: CanvasItem, at: Vector2, id: int, size: float, t: float, known := true) -> void:
@@ -19,7 +19,12 @@ static func paint(canvas: CanvasItem, at: Vector2, id: int, size: float, t: floa
 		canvas.draw_circle(end,3.4,border,true,-1,true)
 		canvas.draw_line(Vector2(0,-12),end,tint,3,true)
 	canvas.draw_circle(Vector2.ZERO,20,border,true,-1,true)
-	canvas.draw_circle(Vector2.ZERO,17.6,tint,true,-1,true)
+	if known:
+		canvas.draw_circle(Vector2.ZERO,18,tint.darkened(.29),true,-1,true)
+		canvas.draw_circle(Vector2(-.5,-1.5),16.6,tint,true,-1,true)
+		canvas.draw_circle(Vector2(-4,-8),8,tint.lightened(.16),true,-1,true)
+	else:
+		canvas.draw_circle(Vector2.ZERO,17.6,tint,true,-1,true)
 	if known:
 		canvas.draw_circle(Vector2(0,7),10.4,Color("fff3d3"),true,-1,true)
 		for side in [-1,1]:

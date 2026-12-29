@@ -2,7 +2,7 @@
 config_version=5
 [application]
 config/name="Белочка"
-config/version="1.1.0"
+config/version="2.1.0"
 run/main_scene="res://scenes/level/Level.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://assets/sprites/nut.svg"
@@ -24,5 +24,6 @@ environment/defaults/default_clear_color=Color(0.07, 0.17, 0.19, 1)
 textures/default_filters/use_nearest_mipmap_filter=false
 [physics]
 common/physics_ticks_per_second=120
+common/physics_interpolation=true
 [debug]
 gdscript/warnings/untyped_declaration=0

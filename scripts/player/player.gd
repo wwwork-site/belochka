@@ -18,6 +18,10 @@ signal feedback(at: Vector2, kind: String)
 @export var glide_duration: float = 0.85
 @export var cling_duration: float = 0.65
 
+var can_dash := false
+var dash_time := 0.
+var ice := false
+var gust := false
 var health: int = 3
 var facing: float = 1.0
 var state: String = "idle"
@@ -59,21 +63,25 @@ func _physics_process(dt: float) -> void:
 		spring_flight = false
 	var grounded: bool = is_on_floor() and not spring_flight
 
+	dash_time = maxf(0,dash_time-dt)
 	if grounded:
-		coyote = coyote_duration
+		can_dash = false
+		dash_time = 0
+		coyote = coyote_duration + .08*Trails.option("assist")
 		glide_left = glide_duration
 		cling_left = cling_duration
 	else:
 		coyote = maxf(0.0, coyote - dt)
 	jump_buffer = maxf(0.0, jump_buffer - dt)
 	if not spring_flight and Input.is_action_just_pressed("jump"):
-		jump_buffer = buffer_duration
+		jump_buffer = buffer_duration + .09*Trails.option("assist")
 	if absf(axis) > 0.1 and input_lock <= 0.0:
 		facing = signf(axis)
 	if input_lock <= 0.0:
 		var rate := acceleration if grounded else air_acceleration
 		if grounded and axis * velocity.x <= 0.0:
 			rate *= 1.52 if axis != 0.0 else 1.35
+		if ice and grounded and absf(axis)<.1: rate *= .23
 		velocity.x = move_toward(velocity.x, axis * run_speed, rate * dt)
 	var touching: bool = is_on_wall_only() and wall_detach <= 0.0
 	if touching:
@@ -90,6 +98,7 @@ func _physics_process(dt: float) -> void:
 	if jump_buffer > 0.0:
 		if coyote > 0.0:
 			state = "jump"
+			can_dash = true
 			velocity.y = -jump_speed
 			coyote = 0.0
 			jump_buffer = 0.0
@@ -108,6 +117,16 @@ func _physics_process(dt: float) -> void:
 			squash = Vector2(0.76, 1.22)
 			Audio.play_sfx("wall_jump")
 			feedback.emit(global_position + Vector2(-wall_normal * 22, -30), "wall")
+		elif can_dash and Input.is_action_just_pressed("jump") and absf(axis)>.1 and velocity.y<100 and input_lock<=0:
+			can_dash = false
+			dash_time = .145
+			jump_buffer = 0.
+			velocity.y = minf(velocity.y,-75)
+			Audio.play_sfx("glide",5)
+			feedback.emit(position-Vector2(0,30),"dash")
+	if dash_time>0:
+		velocity.x = facing*760.
+		squash = Vector2(1.16,.87)
 	if not spring_flight and Input.is_action_just_released("jump") and velocity.y < -270.0:
 		velocity.y *= 0.57
 	var gliding: bool = not grounded and not clinging and velocity.y > 45.0 and Input.is_action_pressed("jump") and glide_left > 0.0 and jump_buffer <= 0.0
@@ -115,7 +134,7 @@ func _physics_process(dt: float) -> void:
 		if glide_left == glide_duration:
 			Audio.play_sfx("glide")
 		glide_left = maxf(0.0, glide_left - dt)
-		velocity.y = move_toward(velocity.y, 130.0, 5500.0 * dt)
+		velocity.y = move_toward(velocity.y, -145.0 if gust else 130.0, 5500.0 * dt)
 		state = "glide"
 	if wall_detach > 0.0 and velocity.y < 0.0:
 		state = "wall_jump"
@@ -183,6 +202,7 @@ func hurt(source_x: float) -> void:
 	if Trails.option("gentle") == 1:
 		invulnerability = .6
 		return
+	dash_time = 0.
 	health -= 1
 	health_changed.emit(health)
 	if health <= 0:

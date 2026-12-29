@@ -1,9 +1,10 @@
 extends Node2D
 const Trails = preload("res://scripts/level/trails.gd")
-@export_range(0,3) var trail := 0
+@export_range(0,7) var trail := 0
 static var skip_title := false
 # A one-shot handoff to the reloaded scene, never to a different trail.
 static var retry := {}
+var challenge := false
 var checkpoint := -1
 var picked: Array[StringName] = []
 var saved: Array[StringName] = []
@@ -23,6 +24,28 @@ func _enter_tree() -> void:
 			var key := InputEventKey.new()
 			key.physical_keycode = bindings[action]
 			InputMap.action_add_event(action,key)
+			var buttons := {"jump":JOY_BUTTON_A,"move_left":JOY_BUTTON_DPAD_LEFT,"move_right":JOY_BUTTON_DPAD_RIGHT,"pause":JOY_BUTTON_START}
+			if buttons.has(action):
+				var press := InputEventJoypadButton.new()
+				press.button_index = buttons[action]
+				InputMap.action_add_event(action,press)
+			if action in ["move_left","move_right"]:
+				var stick := InputEventJoypadMotion.new()
+				stick.axis = JOY_AXIS_LEFT_X
+				stick.axis_value = -1 if action=="move_left" else 1
+				InputMap.action_add_event(action,stick)
+
+	apply_keys()
+
+func apply_keys() -> void:
+	var codes: Array = [[KEY_LEFT,KEY_RIGHT,KEY_SPACE],[KEY_A,KEY_D,KEY_W],[KEY_J,KEY_L,KEY_I]][Trails.option("keys")%3]
+	for i in 3:
+		var action: String = ["move_left","move_right","jump"][i]
+		for event in InputMap.action_get_events(action):
+			if event is InputEventKey: InputMap.action_erase_event(action,event)
+		var key := InputEventKey.new()
+		key.physical_keycode = codes[i]
+		InputMap.action_add_event(action,key)
 
 func _ready() -> void:
 	player.health_changed.connect(hud.set_health)
@@ -46,6 +69,7 @@ func _ready() -> void:
 		for i in range(checkpoint+1):
 			lamps[i].light()
 	var flock_mask := int(retry.get("birds",0)) if retry.get("scene","") == scene_file_path else 0
+	var saved_seals := int(retry.get("seals",0)) if retry.get("scene","")==scene_file_path else 0
 	retry = {}
 	for nut in $Nuts.get_children():
 		if nut.name in picked:
@@ -59,11 +83,15 @@ func _ready() -> void:
 	player.locked = true
 	add_child(preload("res://scripts/level/canopy.gd").new())
 	$Canopy.restore(flock_mask)
+	add_child(preload("res://scripts/level/seasons.gd").new())
+	$Seasons.opened = saved_seals
+	reset_physics_interpolation()
 	if skip_title:
 		skip_title = false
 		hud.on_primary()
 
 func _physics_process(_dt: float) -> void:
+	if challenge and Trails.option("gentle")!=2: challenge = false
 	if player.locked or not player.is_on_floor():
 		return
 	for i in range(lamps.size()-1,checkpoint,-1):
@@ -89,6 +117,10 @@ func go_to(index: int) -> void:
 func begin() -> void:
 	Audio.start_music(trail)
 	player.locked = false
+	challenge = Trails.option("gentle")==2
+	if challenge:
+		player.health = 1
+		hud.set_health(1)
 
 func on_nut(at: Vector2, id: StringName) -> void:
 	picked.append(id)
@@ -115,7 +147,7 @@ func on_death() -> void:
 	hud.death_fade()
 	await get_tree().create_timer(.8).timeout
 	if checkpoint >= 0:
-		retry = {"scene":scene_file_path,"index":checkpoint,"picked":saved.duplicate(),"elapsed":hud.elapsed,"birds":$Canopy.saved}
+		retry = {"scene":scene_file_path,"index":checkpoint,"picked":saved.duplicate(),"elapsed":hud.elapsed,"birds":$Canopy.saved,"seals":$Seasons.opened}
 	restart()
 
 func restart() -> void:
@@ -127,6 +159,9 @@ func finish() -> void:
 	if finishing or player.dead:
 		return
 	finishing = true
+	Audio.intensity(2.,false)
+	if challenge and player.health==1:
+		Trails.set_option("medal%d"%trail,1)
 	Trails.record(trail,nuts)
 	Trails.record_time(trail,hud.elapsed)
 	player.locked = true

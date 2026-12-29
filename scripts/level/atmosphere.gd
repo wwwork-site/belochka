@@ -20,17 +20,22 @@ func _draw() -> void:
 			var x := left + fposmod(i*193.0+clock*12-left*.9,width+150)-75
 			var y := water+8+fmod(i*37,118)+sin(clock*1.8+i)*3
 			draw_line(Vector2(x,y),Vector2(x+18+(i%4)*12,y),Color("71bbc3"),2,true)
-	for i in range(26):
+	var quality := Trails.option("quality")
+	if quality==2: return
+	for i in range(49 if quality==1 else 26):
 		var x := left+fposmod(i*149.3-clock*(8+i%4*2)-left*.15,width)
 		var y := view.position.y+fposmod(i*73.7+clock*(3+i%3),view.size.y)
 		var p := Vector2(x,y)
-		if theme_id == 3:
+		if theme_id==6:
+			p.y = view.position.y + fposmod(i*73.7+clock*(42+i%7*7),view.size.y)
+			draw_circle(p,2+i%4,Color("ffffffcd"))
+		elif theme_id in [3,7]:
 			var glow := .5 + .5*sin(clock*1.9+i*3.6)
 			p.x += 12*sin(clock+i)
 			draw_circle(p,8+glow*6,Color(.72,1,.55,glow*.06),true,-1,true)
 			draw_circle(p,4+glow*3,Color(.72,1,.55,glow*.15),true,-1,true)
 			draw_circle(p,2.2,Color(.9,1,.6,.33+glow*.66))
-		elif theme_id == 1 and i%2 == 0:
+		elif theme_id in [1,4] and i%2 == 0:
 			var axis := Vector2.from_angle(clock*1.2+i)*8
 			var side := axis.orthogonal()*.45
 			draw_colored_polygon(PackedVector2Array([p-axis,p+side,p+axis,p-side]),Color(1,.71,.27,.48))

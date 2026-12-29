@@ -5,7 +5,7 @@ func _initialize() -> void:
 	if args.size()!=1 or not ProjectSettings.load_resource_pack(args[0]):
 		quit(1)
 		return
-	for scene in ["Level","Mushrooms","River","Fireflies"]:
+	for scene in ["Level","Mushrooms","River","Fireflies","Autumn","Ruins","Snow","Heart"]:
 		var path: String = "res://scenes/level/"+scene+".tscn"
 		if FileAccess.file_exists(path+".remap"):
 			var remap := ConfigFile.new()

@@ -1,7 +1,7 @@
 extends RefCounted
 
-const NAMES := ["Родной лес", "Грибные горки", "Речные острова", "Светлячки"]
-const SCENES := ["Level", "Mushrooms", "River", "Fireflies"]
+const NAMES := ["Родной лес", "Грибные горки", "Речные острова", "Светлячки","Янтарная осень","Древние руины","Снежные пики","Сердце леса"]
+const SCENES := ["Level", "Mushrooms", "River", "Fireflies","Autumn","Ruins","Snow","Heart"]
 const SAVE := "user://trails.cfg"
 const VERSION := 2
 static var records := ConfigFile.new()
@@ -95,3 +95,11 @@ static func count_birds() -> int:
 		var bits := sightings(i)
 		for j in 3: total += (bits >> j) & 1
 	return total
+
+static func leaf_count() -> int:
+	var found := 0
+	for i in 8: found += option("leaf%d"%i)
+	return found
+
+static func ribbon() -> Color:
+	return Color(["19ae9e","ff4e4e","b892ff","ffbf37","53c6ff"][option("dye")])

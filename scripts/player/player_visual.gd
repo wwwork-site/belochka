@@ -1,68 +1,109 @@
-extends Node2D
-# Authored in design pixels. Texture import density never enters the pose math.
-const TAIL: Texture2D = preload("res://assets/sprites/tail.svg")
-const BODY: Texture2D = preload("res://assets/sprites/body.svg")
-const HEAD: Texture2D = preload("res://assets/sprites/head.svg")
-const EAR: Texture2D = preload("res://assets/sprites/ear.svg")
-const EYE: Texture2D = preload("res://assets/sprites/eye.svg")
-const FOOT: Texture2D = preload("res://assets/sprites/foot.svg")
-const BANDS := 9
-var clock := 0.0
-var tail_angle := 0.0
-var tail_speed := 0.0
-var tip := 0.0
-var idle_time := 0.0
-var curiosity := 0.0
-var stride_phase := 0.0
-var run_blend := 0.0
-var tuck := 0.0
-var delight := 0.0
-var brake := 0.0
-var air := 0.0
-var sail := 0.0
-var clutch := 0.0
-var alarm := 0.0
-var scratch := 0.0
-var groom := 0.0
-var previous_speed := 0.0
-var last_facing := 1.0
-var pose := Transform2D.IDENTITY
-var plume := Polygon2D.new()
-var points := PackedVector2Array()
+extends "res://scripts/stage/studio.gd"
+var spine: Node3D
+var skull: Node3D
+var tail: Node3D
+var scarf: MeshInstance3D
+var ribbon: MeshInstance3D
+var dye := ""
+var tail_yaw := 1.
+var under := 0.
+var floor_dist := -1.
+var check_floor := 0.
+var stride_phase := 0.
+var watch := Vector2.ZERO
+var edge_lean := 0.
+var clock := 0.
+var tail_angle := 0.
+var tail_speed := 0.
+var idle_time := 0.
+var curiosity := 0.
+var run_blend := 0.
+var tuck := 0.
+var delight := 0.
+var brake := 0.
+var air := 0.
+var sail := 0.
+var clutch := 0.
+var alarm := 0.
+var scratch := 0.
+var groom := 0.
+var previous_speed := 0.
+var last_facing := 1.
 @onready var p := get_parent() as Squirrel
 
 func _ready() -> void:
 	p.nut_collected.connect(celebrate_nut)
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	plume.show_behind_parent = true
-	plume.texture = TAIL
-	var uv := PackedVector2Array()
-	var quads: Array[PackedInt32Array] = []
-	for i in BANDS+1:
-		var y := TAIL.get_height() * float(i) / BANDS
-		uv.append(Vector2(0,y))
-		uv.append(Vector2(TAIL.get_width(),y))
-		if i < BANDS:
-			var k := 2*i
-			quads.append(PackedInt32Array([k,k+1,k+3,k+2]))
-	points.resize(uv.size())
-	plume.uv = uv
-	plume.polygons = quads
-	add_child(plume)
-	_process(0.0)
+	if DisplayServer.get_name()=="headless": return
+	mount(212,58,448)
+	spine = pivot(animal,Vector3(0,20,0))
+	ball(spine,Vector3(0,9,0),Vector3(19,23,18),"d95619")
+	ball(spine,Vector3(0,10,9),Vector3(15,18,12),"ffe3af")
+	scarf = ball(spine,Vector3(0,27,0),Vector3(20,6,21),"14b9b4")
+	ribbon = ball(spine,Vector3(-12,25,-23),Vector3(5,3.5,21),"14b9b4")
+	skull = pivot(spine,Vector3(0,47,6))
+	ball(skull,Vector3.ZERO,Vector3(27,25,25),FUR)
+	for d in [-1,1]:
+		var k := str(d)
+		var ear := pivot(skull,Vector3(15*d,17,-5))
+		parts["ear"+k] = ear
+		ball(ear,Vector3(0,8,0),Vector3(8,14,6),"bd4818")
+		ball(ear,Vector3(0,9,4),Vector3(5,10,3),"ffb081")
+		bone(ear,Vector3(0,15,0),Vector3(2*d,27,-3),5,"943115",true)
+		ball(skull,Vector3(12*d,-9,10),Vector3(15,12,14),"ffb252")
+		ball(skull,Vector3(8*d,-10,18),Vector3(13,10,11),MILK)
+		ball(skull,Vector3(19*d,-6,17),Vector3(5,3,3),"f27c50")
+		var brow := ball(skull,Vector3(d*13,15,17),Vector3(6,1.6,2.7),"7c2b17")
+		brow.rotation.y = d*.54
+		parts["brow"+k] = brow
+		parts["leg"+k] = ball(animal,Vector3.ZERO,Vector3(10,12,12),"c85116")
+		parts["foot"+k] = ball(animal,Vector3.ZERO,Vector3(7,5,13),PAW)
+		parts["arm"+k] = ball(animal,Vector3.ZERO,Vector3.ONE,FUR)
+		parts["hand"+k] = ball(animal,Vector3.ZERO,Vector3(5.2,5.4,6),PAW)
+	eyes(skull,13.8,3.1,18.5,8.65,"652419")
+	ball(skull,Vector3(0,-12.8,25.5),Vector3(6.7,3.6,3.8),"68222b")
+	ball(skull,Vector3(0,-14.3,28),Vector3(3.6,1.85,1.5),"ff8384")
+	for i in [-1,1]:
+		ball(skull,Vector3(i*4,-8,25.5),Vector3(7,5,6),MILK)
+	ball(skull,Vector3(0,-4.6,30),Vector3(5.1,3.7,4),INK,.48)
+	bone(skull,Vector3(-5,21,4),Vector3(7,30,10),5.3,FUR,true)
+	tail = pivot(animal,Vector3(0,16,-9))
+	brush(tail,[Vector3.ZERO,Vector3(0,-2,-15),Vector3(0,1,-32),Vector3(0,10,-46),Vector3(0,25,-54),Vector3(0,42,-55),Vector3(0,56,-49),Vector3(0,66,-39),Vector3(0,72,-31),Vector3(0,72,-23),Vector3(0,68,-17),Vector3(0,65,-13)],[6,11,15,19,22,23,21,17,12,9,5,.2],"ed681e")
+	for i in [-1,1]:
+		var tuft := ball(tail,Vector3(i*14,42,-66),Vector3(7.8,19,9),"ff983b")
+		tuft.rotation.x = .28
+		bone(tail,Vector3(i*14,51,-63),Vector3(i*12,78,-34),8,"ff993a",true)
+	animate(0.)
 
 func celebrate_nut() -> void:
-	delight = 1.0
+	delight = 1.
 
-func envelope(t: float, start: float, end: float) -> float:
-	return smoothstep(start, start+.21,t) * (1.0-smoothstep(end-.21,end,t))
+func envelope(t: float,start: float,end: float) -> float:
+	return smoothstep(start,start+.21,t)*(1.-smoothstep(end-.21,end,t))
 
 func _process(dt: float) -> void:
+	if not stage or not visible_stage(250): return
+	dt = minf(.0667,dt)
 	clock += dt
+	var target_eye := Vector2.ZERO
+	var edge := false
+	if not p.locked and p.state=="idle" and p.get_parent().has_node("Enemies"):
+		var nearest := 320.*320.
+		for group in ["Enemies","Nuts"]:
+			for item in p.get_parent().get_node(group).get_children():
+				var delta_eye: Vector2 = item.position-p.position+Vector2(0,52)
+				delta_eye.x *= p.facing
+				if delta_eye.x>0 and delta_eye.length_squared()<nearest:
+					nearest = delta_eye.length_squared()
+					target_eye = delta_eye.normalized()*3.
+		if p.is_on_floor():
+			var foot := p.position+Vector2(36*p.facing,-12)
+			edge = p.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(foot,foot+Vector2(0,43),1)).is_empty()
+	watch = watch.lerp(target_eye,1-exp(-10*dt))
+	edge_lean = lerpf(edge_lean,float(edge),1-exp(-8*dt))
 	var ease := 1.0-exp(-19.0*dt)
 	var pace := clampf(absf(p.velocity.x)/maxf(p.run_speed,1.0),0.0,1.0)
 	if p.state == "run":
-		stride_phase = fmod(stride_phase + dt * 29.0 * pace, TAU)
+		stride_phase = fmod(stride_phase + dt * 22.0 * pace, TAU)
 	run_blend = lerpf(run_blend, pace if p.state == "run" else 0.0, ease)
 	tuck = lerpf(tuck, float(p.state in ["jump","wall_jump","glide"]), ease)
 	sail = lerpf(sail, float(p.state == "glide"),ease)
@@ -86,8 +127,8 @@ func _process(dt: float) -> void:
 	previous_speed = speed
 
 	# Damped torsion at the root, delayed curl in the outer strands.
-	var target := -.06 + sin(clock*3.2)*.055 - run_blend*.34 + air*.33
-	target += sail*.54 - clutch*.36 + brake*.29 + delight*.19 + groom*.44
+	var target := -.045-edge_lean*.17-p.dash_time*.92 + sin(clock*3.2)*.066 - run_blend*.215 + air*.19
+	target += sail*.22 - clutch*.36 + brake*.29 + delight*.19 + groom*.44
 	target += sin(stride_phase*2.0)*run_blend*.055 + (1.0-p.squash.y)*.6
 	if p.state == "victory":
 		target = .05 + sin(clock*13.0)*.19
@@ -96,79 +137,70 @@ func _process(dt: float) -> void:
 		var step := minf(remaining,1.0/120.0)
 		tail_speed += ((target-tail_angle)*275.0 - 23.0*tail_speed)*step
 		tail_angle += tail_speed*step
-		tip = lerpf(tip,-tail_speed*3.6+sin(clock*4.8)*3.0,1.0-exp(-11.0*step))
 		remaining -= step
-	# Mirror final draw coordinates only. Never mutate Node2D.scale inside _draw.
-	var shape := Vector2.ONE.lerp(p.squash,.54)
-	pose = Transform2D.IDENTITY.scaled(shape * Vector2(p.facing,1.0))
-	var root := pose * Transform2D(tail_angle, Vector2(-10,-19+bob()))
-	var size := Vector2(.73+.16*sail,.77+.21*sail)
-	for i in BANDS+1:
-		var f := float(i)/BANDS
-		var bend := clampf(tip,-14,14)*(1.0-f)*(1.0-f)
-		points[2*i] = root * (Vector2(-103+bend,f*140-119)*size)
-		points[2*i+1] = root * (Vector2(21+bend,f*140-119)*size)
-	plume.polygon = points
+	animate(dt)
 	queue_redraw()
 
-func bob() -> float:
-	return -absf(sin(stride_phase))*run_blend*2.5 + sin(clock*2.8)*(1.0-run_blend) - delight*2.0
-
-func part(tex: Texture2D, at: Vector2, angle: float, factor: float, rect: Rect2, tint := Color.WHITE) -> void:
-	var joint := Transform2D(angle,at).scaled_local(Vector2.ONE*factor)
-	draw_set_transform_matrix(pose * joint)
-	draw_texture_rect(tex,rect,false,tint)
+func animate(dt: float) -> void:
+	var portrait := p.locked and p.state=="idle"
+	var facing := p.facing
+	heading = move_toward(heading,facing,dt*13.5)
+	tail_yaw = lerpf(tail_yaw,heading,1.-exp(-16.*dt))
+	animal.rotation.y = heading*(.77 if portrait else 1.09)
+	animal.scale = Vector3(p.squash.x,p.squash.y,p.squash.x)
+	var breath := sin(clock*3.)*(1.-run_blend)
+	var lift := (1.-cos(stride_phase*2.))*1.95*run_blend
+	var hop := 0. if p.state!="victory" else absf(sin(clock*8.))*10.
+	spine.position = Vector3(0,19+lift+breath+hop,run_blend*2.)
+	spine.rotation.x = .26*run_blend+.38*sail-.17*brake+.11*edge_lean+.06*air+.44*p.dash_time
+	spine.rotation.z = .056*sin(stride_phase)*run_blend
+	skull.rotation.x = -.6*spine.rotation.x+.20*air+.27*edge_lean-.11*curiosity-.18*delight+.027*breath
+	skull.rotation.y = (-.29-.11*curiosity)*heading+clampf((facing-heading)*.18,-.26,.26)
+	skull.rotation.z = .09*curiosity+.12*groom+.05*delight
+	skull.position.y = 47+.6*breath+1.2*delight
+	tail.rotation.y = clampf((tail_yaw-heading)*1.05,-1.,1.)+.12*sin(clock*2.4)
+	tail.rotation.z = .105*sin(clock*3.-.8)+.12*brake+.095*sin(stride_phase-.9)*run_blend
+	tail.rotation.x = clampf(tail_angle+.075*sin(stride_phase-1)*run_blend,-.35,.28)
+	tail.position.y = 18+lift*.65+hop+12*sail+maxf(0.,-tail_angle*35.)
+	tail.scale = Vector3(1.+.24*sail,1.+.16*sail,1.)
+	var color := Trails.ribbon().to_html(false)
+	if dye!=color:
+		dye = color
+		scarf.material_override = surface(dye)
+		ribbon.material_override = surface(dye)
+	ribbon.rotation.x = -.36+.52*run_blend+.14*sin(clock*8)+.25*sail
+	blink(clock,1. if p.dead else 0.)
+	for d in [-1,1]:
+		var k := str(d)
+		var wave := stride_phase+(PI if d<0 else 0.)
+		var swing := sin(wave)*run_blend
+		var step := maxf(0.,cos(wave))*run_blend
+		var ear: Node3D = parts["ear"+k]
+		ear.rotation.z = -d*(.24+.09*sin(clock*17+d)*curiosity)
+		ear.rotation.x = -.17-.38*run_blend-.36*alarm+.09*sin(clock*3.6+d)-.35*sail
+		parts["look"+k].position.y = watch.y*-.7-edge_lean*2.
+		parts["brow"+k].rotation.z = d*(.1+.3*alarm-.23*delight)
+		var toe := Vector3(d*11.,5.+hop+step*10+tuck*(9.+d*3.),4.+16.*swing-tuck*(6.+d*8.)-sail*8.)
+		parts["foot"+k].position = toe
+		parts["foot"+k].rotation.x = -.5*step+.38*tuck+.23*swing
+		parts["leg"+k].position = toe.lerp(spine.position+Vector3(d*12.,0,-6),.57)+Vector3(0,2,-1)
+		var shoulder: Vector3 = spine.transform*Vector3(d*14.,18,4)
+		var hand := Vector3(d*(10.+13.*tuck+10.*sail),26.+lift+hop+2*breath+8*absf(swing)+tuck*7.+11.*sail,19.-16.*swing+7.*clutch)
+		if p.state=="victory": hand += Vector3(d*15.,25,0)
+		hand = hand.lerp(Vector3(d*16,59+3*sin(clock*26),23),scratch)
+		hand = hand.lerp(Vector3(d*7,47+2*sin(clock*9),30),groom)
+		parts["hand"+k].position = hand
+		place_bone(parts["arm"+k],shoulder,hand,5.2)
+	if not p.locked:
+		check_floor -= dt
+		if p.is_on_floor(): floor_dist = 0
+		elif check_floor<=0.:
+			check_floor = .033
+			var from := p.global_position-Vector2(0,3)
+			var hit := p.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from,from+Vector2(0,380),1))
+			under = hit.position.y if hit else -9999.
+		if not p.is_on_floor(): floor_dist = under-p.global_position.y
 
 func _draw() -> void:
-	var stride := sin(stride_phase)*run_blend
-	var lift := cos(stride_phase)*run_blend
-	var bounce := bob()
-	var cheering := float(p.state == "victory")
-	var tilt := .15*run_blend - .23*brake - .13*curiosity + .22*sail - .18*clutch - .14*alarm
-	var feet := Rect2(-16,-10,43,24)
-	if p.is_on_floor() and not p.locked:
-		draw_set_transform(Vector2(0,-1),0,Vector2(1,.16))
-		draw_circle(Vector2.ZERO,22,Color("32142b55"),true,-1,true)
-	var rear := Vector2(-11-stride*14,-10-tuck*6-maxf(-lift,0)*8)
-	draw_set_transform_matrix(pose)
-	draw_line(Vector2(-6,-18+bounce),rear,Color("532035"),13,true)
-	draw_line(Vector2(-6,-18+bounce),rear,Color("a44728"),8,true)
-	part(FOOT,rear,stride*.27+tuck*.56,.72,feet,Color("c68c88"))
-	part(FOOT,Vector2(15+stride*11+clutch*7+sail*9,-32+bounce-8*clutch-6*cheering),-.48-stride*.44,.54,feet,Color("be8582"))
-	# The neckerchief shares its anchor with the shoulder.
-	draw_set_transform_matrix(pose*Transform2D(tilt,Vector2(-8,-37+bounce)))
-	var flap := sin(clock*8.0)*3.0-run_blend*11.0-sail*17.0
-	var ribbon := PackedVector2Array([Vector2(5,-4),Vector2(-17,-1),Vector2(-34,flap+5),Vector2(-28,flap+10),Vector2(-31,flap+16),Vector2(-15,9),Vector2(4,6)])
-	draw_colored_polygon(ribbon,Color("19ae9e"))
-	ribbon.append(ribbon[0])
-	draw_polyline(ribbon,Color("43203a"),2.4,true)
-	draw_line(Vector2(-14,3),Vector2(-28,flap+6),Color("87f9d6"),2,true)
-	part(BODY,Vector2(0,-26+bounce),tilt,.73,Rect2(-36,-48,76,88))
-	var front := Vector2(6+stride*15+brake*6,-10-tuck*8-maxf(lift,0)*9)
-	draw_set_transform_matrix(pose)
-	draw_line(Vector2(-3,-18+bounce),front,Color("582033"),13,true)
-	draw_line(Vector2(-3,-18+bounce),front,Color("ea7028"),8,true)
-	part(FOOT,front,-stride*.24-.5*tuck-.44*brake,.76,feet)
-	var sniff := curiosity*sin(idle_time*17.0)*1.5
-	var head := Vector2(7+sniff+tilt*23-4*groom,-60+bounce-curiosity*3+scratch*2+groom*4)
-	var angle := tilt*.32+air*.18-curiosity*.24-delight*.22+scratch*.18+groom*.24
-	var face := pose * Transform2D(angle,head).scaled_local(Vector2.ONE*.75)
-	draw_set_transform_matrix(face)
-	draw_texture_rect(HEAD,Rect2(-44,-46,94,90),false)
-	var flick := sin(clock*22)*envelope(fmod(clock,3.7),.3,.86)*.19
-	draw_set_transform_matrix(face*Transform2D(flick-.21*run_blend-.59*alarm,Vector2(-17,-10)))
-	draw_texture_rect(EAR,Rect2(-22,-41,42,50),false)
-	draw_set_transform_matrix(face)
-	var eye := Vector2(13+2*curiosity, -5)
-	var wink := fmod(clock,3.95) > 3.81 or scratch>.45 or groom>.45 or p.dead
-	if wink or delight>.56 or cheering>0:
-		var arc := 4.0 if wink else -5.0
-		draw_polyline(PackedVector2Array([eye+Vector2(-8,0),eye+Vector2(0,arc),eye+Vector2(9,0)]),Color("41162d"),3.5,true)
-	else:
-		draw_texture_rect(EYE,Rect2(eye-Vector2(17,17),Vector2(34,34)),false)
-	draw_arc(eye+Vector2(0,-11-alarm*3),7.0,-2.46,-1.06,8,Color("90342b"),2.6,true)
-	var arm := Vector2(1-stride*9+clutch*9+sail*10,-24+bounce-5*clutch-2*tuck-7*cheering)
-	arm = arm.lerp(Vector2(-10,-47+sin(clock*27)*5),scratch)
-	arm = arm.lerp(Vector2(-16,-36+sin(clock*10)*7),groom)
-	part(FOOT,arm,-.37+.63*stride-.8*scratch-1.65*groom-.65*cheering,.64,feet)
-	draw_set_transform(Vector2.ZERO)
+	if floor_dist>=0 and floor_dist<370:
+		shadow(Vector2(0,floor_dist),32.-floor_dist*.035,1.-floor_dist*.0024)

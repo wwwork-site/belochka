@@ -9,10 +9,13 @@ const SETTINGS := {
 	"large":"Кнопки", "opacity":"Яркость кнопок", "mirror":"Прыжок"
 }
 const OPTIONS := {
-	"contrast":["Обычный","Высокий"], "gentle":["Приключение","Прогулка"], "calm":["Обычное","Спокойное"],
+	"quality":["Средняя","Высокая","Экономная"],"contrast":["Обычный","Высокий"], "gentle":["Приключение","Прогулка","Испытание"], "calm":["Обычное","Спокойное"],
 	"large":["Обычные","Большие"], "mirror":["Справа","Слева"],
+	"assist":["Обычная","Усиленная"],"shake":["Вкл","Выкл"],"height":["Низко","Выше","Высоко"],"inset":["У края","Ближе","По центру"],
+	"particles":["Вкл","Выкл"],"keys":["Стрелки","A D W","J L I"],
 	"opacity":["100%","75%","50%"]
 }
+const MORE := {"assist":"Помощь","shake":"Тряска","height":"Кнопки","inset":"Отступ","particles":"Частицы","keys":"Клавиши"}
 var trail := 0
 var choices := Control.new()
 var note: Label
@@ -30,10 +33,20 @@ var overlay := ColorRect.new()
 var panel := Postcard.new()
 var backdrop := TextureRect.new()
 var shade := ColorRect.new()
+var mascot := preload("res://scripts/stage/nestling.gd").new()
+var portrait: Squirrel
+var extra := Control.new()
+var options_back: Button
 var home := Control.new()
 var summary := Control.new()
 var settings := Control.new()
 const Flock = preload("res://scripts/ui/flock.gd")
+var den := Control.new()
+var den_stats: Label
+var den_back: Button
+var card_cursor := 3
+var album_labels := []
+var book := 0
 var album := Control.new()
 var album_title: Label
 var album_back: Button
@@ -149,8 +162,9 @@ func _ready() -> void:
 	overlay.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	place(overlay,panel,0,0,1160,680)
-	for page in [home,atlas,settings,summary,album]:
+	for page in [home,atlas,settings,summary,album,den,extra]:
 		place(panel,page,0,0,1160,680)
+	build_den()
 	build_home()
 	build_map()
 	build_album()
@@ -173,12 +187,16 @@ func _ready() -> void:
 func build_home() -> void:
 	# Use the live animation graph. The portrait must never participate in play.
 	var actor: Squirrel = preload("res://scenes/player/Player.tscn").instantiate()
+	portrait = actor
 	actor.locked = true
 	actor.collision_layer = 0
 	actor.collision_mask = 0
 	actor.position = Vector2(363,515)
-	actor.scale = Vector2.ONE*3.15
+	actor.scale = Vector2.ONE*3.47
 	home.add_child(actor)
+	mascot.scale = Vector2.ONE*1.42
+	mascot.target = -.72
+	home.add_child(mascot)
 	actor.remove_from_group("player")
 	actor.set_physics_process(false)
 	home.visibility_changed.connect(func() -> void: actor.art.set_process(home.is_visible_in_tree()))
@@ -190,7 +208,7 @@ func build_home() -> void:
 	place(home,logo,526,64,590,169)
 	logo.pivot_offset = logo.size*.5
 	logo.rotation_degrees = -4
-	place(home,label("Лесные тропы",38,"fff4ca",10),606,219,438,76)
+	place(home,label("Сердце леса",38,"fff4ca",10),606,219,438,76)
 	primary = button("   Играть",on_primary,true,42)
 	place(home,primary,618,313,410,97)
 	var play := Polygon2D.new()
@@ -199,7 +217,8 @@ func build_home() -> void:
 	primary.add_child(play)
 	place(home,button("Карта леса",show_map),574,430,239,79)
 	place(home,button("Настройки",show_settings),827,430,239,79)
-	place(home,button("Альбом птенцов",show_album,false,28),617,526,412,74)
+	place(home,button("Альбом птенцов",show_album,false,24),574,526,239,74)
+	place(home,button("Мой дом",show_den,false,28),827,526,239,74)
 	footer = label("",21)
 	place(home,footer,451,610,710,52)
 	update_help()
@@ -213,14 +232,14 @@ func build_map() -> void:
 	place(atlas,choices,0,0,1160,680)
 	for i in Trails.NAMES.size():
 		var p: Vector2 = Postcard.POINTS[i]
-		var pick := button("",select_trail.bind(i),false,25)
-		place(choices,pick,p.x-131,p.y+64,262,86)
+		var pick := button("",select_trail.bind(i),false,22)
+		place(choices,pick,p.x-131,p.y+49,262,77)
 		var hit := Button.new()
 		hit.flat = true
 		hit.focus_mode = Control.FOCUS_NONE
 		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		hit.pressed.connect(pick.pressed.emit)
-		place(atlas,hit,p.x-65,p.y-65,130,129)
+		place(atlas,hit,p.x-61,p.y-48,122,96)
 	place(atlas,button("Назад",back,true),250,578,273,77)
 	place(atlas,button("Альбом птенцов",show_album),542,578,366,77)
 
@@ -229,9 +248,12 @@ func build_album() -> void:
 	place(album,album_title,50,2,1060,84)
 	album_back = button("Назад",close_album,true)
 	place(album,album_back,435,576,290,77)
+	place(album,button("Первая глава",turn.bind(0),false,24),106,576,292,77)
+	place(album,button("Вторая глава",turn.bind(4),false,24),761,576,292,77)
 	for i in 4:
 		var x := 30 + 278*i
-		place(album,label(Trails.NAMES[i],26,"ffe4a9"),x,102,260,53)
+		album_labels.append(label("",25,"ffe4a9"))
+		place(album,album_labels[i],x,102,260,53)
 		for j in 3:
 			var caption := label("",23,"fff5dc",3)
 			portraits.append(caption)
@@ -240,11 +262,18 @@ func build_album() -> void:
 
 func show_album() -> void:
 	album_source = panel.page
-	album_title.text = "Альбом птенцов   ·   %d / 12" % Trails.count_birds()
-	for i in 12:
-		var seen := Trails.sightings(i/3) & (1<<(i%3))
-		portraits[i].text = Flock.NAMES[i] if seen else "Гнездо %d" % (i%3+1)
+	turn(4 if trail>=4 else 0)
 	switch_to("album",album_back)
+
+func turn(start: int) -> void:
+	book = start
+	panel.chapter = book
+	panel.queue_redraw()
+	for i in 4: album_labels[i].text = Trails.NAMES[book+i]
+	album_title.text = "Альбом птенцов   ·   %d / 24" % Trails.count_birds()
+	for i in 12:
+		var seen := Trails.sightings(book+i/3) & (1<<(i%3))
+		portraits[i].text = Flock.NAMES[book*3+i] if seen else "Гнездо %d" % (i%3+1)
 
 func close_album() -> void:
 	if album_source == "map": show_map()
@@ -265,7 +294,19 @@ func build_settings() -> void:
 	var contrast := button("",adjust.bind("contrast"),false,27)
 	fields["contrast"] = contrast
 	place(settings,contrast,99,488,468,69)
-	place(settings,label("В «Прогулке» звери и колючки\nне отнимают сердечки.",23),590,484,470,76)
+	fields["quality"] = button("",adjust.bind("quality"),false,26)
+	place(settings,fields["quality"],594,488,468,69)
+	place(settings,button("Ещё",show_extra,false,28),871,17,192,73)
+	place(extra,label("Управление и эффекты",46),30,30,1100,80)
+	for i in MORE.size():
+		var key: String = MORE.keys()[i]
+		var control := button("",adjust.bind(key),false,27)
+		fields[key] = control
+		place(extra,control,99+(i%2)*495,137+floori(i/2.0)*103,468,84)
+	place(extra,label("Рывок — в полёте нажми прыжок ещё раз вместе со стрелкой",26),35,443,1090,53)
+	place(extra,label("Геймпад — крестовина или стик, кнопка A и Start",26),30,493,1100,54)
+	options_back = button("Назад",show_settings,true)
+	place(extra,options_back,394,564,372,85)
 	secondary = button("",toggle_sound)
 	place(settings,secondary,204,566,357,80)
 	place(settings,button("Готово",back,true),580,566,357,80)
@@ -278,6 +319,9 @@ func adjust(key: String) -> void:
 	Trails.set_option(key,(value+count+(-1 if audio else 1))%count)
 	if audio:
 		Audio.apply_settings()
+	if key=="keys":
+		get_parent().apply_keys()
+		update_help()
 	pad.layout()
 	update_sound()
 	panel.queue_redraw()
@@ -287,7 +331,7 @@ func update_sound() -> void:
 	for key in fields:
 		var value := Trails.option(key,0 if OPTIONS.has(key) else 4)
 		var caption: String = OPTIONS[key][value%OPTIONS[key].size()] if OPTIONS.has(key) else str(value*25)+"%"
-		fields[key].text = str(SETTINGS.get(key,"Контраст"))+"   ·   "+caption
+		fields[key].text = str(SETTINGS.get(key,MORE.get(key,"Графика" if key=="quality" else "Контраст")))+"   ·   "+caption
 
 func build_summary() -> void:
 	title = label("",56,"ffde85",10)
@@ -298,17 +342,23 @@ func build_summary() -> void:
 	place(summary,resume,280,295,600,85)
 	place(summary,button("Карта леса",show_map),280,403,292,79)
 	place(summary,button("Настройки",show_settings),588,403,292,79)
-	place(summary,button("Начать тропу заново",func() -> void: select_trail(trail)),280,505,600,79)
+	place(summary,button("Начать тропу заново",func() -> void: select_trail(trail),false,25),280,505,390,79)
+	place(summary,button("Мой дом",show_den),687,505,193,79)
 
 func switch_to(page: String, focus: Button) -> void:
+	if panel.page=="den" and page!="den" and (active or completed): Audio.start_music(trail)
 	panel.page = page
 	panel.queue_redraw()
 	home.visible = page == "home"
 	settings.visible = page == "settings"
 	atlas.visible = page == "map"
+	den.visible = page == "den"
+	backdrop.texture = preload("res://assets/grove/room.png") if den.visible else (preload("res://assets/grove/title.png") if home.visible else preload("res://assets/grove/valley.png"))
+	backdrop.stretch_mode = TextureRect.STRETCH_SCALE if home.visible else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	extra.visible = page == "extra"
 	album.visible = page == "album"
 	summary.visible = page == "summary"
-	shade.color = Color("00000000") if home.visible else (Color("0e342f55") if atlas.visible else Color("0e342fbc"))
+	shade.color = Color("00000000") if home.visible or den.visible else (Color("0e342f55") if atlas.visible else Color("0e342fbc"))
 	focus.grab_focus()
 	if transition:
 		transition.kill()
@@ -320,6 +370,9 @@ func switch_to(page: String, focus: Button) -> void:
 func show_map() -> void:
 	configure(trail)
 	switch_to("map",choices.get_child(trail))
+
+func show_extra() -> void:
+	switch_to("extra",options_back)
 
 func show_settings() -> void:
 	switch_to("settings",fields["gentle"])
@@ -344,7 +397,7 @@ func configure(index: int) -> void:
 			pick.text += "\n%d / 20" % score
 			var time := int(Trails.best_time(i))
 			if time > 0: pick.text += "    %02d:%02d" % [time/60,time%60]
-	tally.text = "Орехи   %d / 80      ·      Звёзды   %d / 4" % [sum,stars]
+	tally.text = "Орехи   %d / 160      ·      Звёзды   %d / 8" % [sum,stars]
 	if active:
 		tally.text = "Выбери тропу, чтобы начать её заново"
 	panel.queue_redraw()
@@ -367,6 +420,10 @@ func check_orientation() -> void:
 	var fit := clampf(minf(room.x/panel.size.x,room.y/panel.size.y),.01,1.0)
 	panel.scale = Vector2.ONE * fit
 	panel.position = (size-panel.size*fit)*.5
+	portrait.position = Vector2(clampf((size.x*.263-panel.position.x)/fit,170,325),clampf((size.y*.643-panel.position.y)/fit,430,529))
+	panel.feet = portrait.position
+	mascot.position = portrait.position+Vector2(127,-40)
+	panel.queue_redraw()
 	var margin := maxf(32,size.x*.064 if touch else 32)
 	# Keep hints in the HUD row, clear of the airborne character.
 	var left := margin + 362.0
@@ -389,7 +446,7 @@ func auto_pause() -> void:
 		toggle_pause()
 
 func update_help() -> void:
-	footer.text = "Удерживай прыжок, чтобы планировать" if touch else "Стрелки — бег    Пробел — прыжок и полёт    Esc — пауза"
+	footer.text = "Держи для полёта  •  Нажми ещё раз в прыжке для рывка" if touch else ["Стрелки — бег   Пробел — прыжок   Дважды — рывок","A D — бег   W — прыжок   Дважды — рывок","J L — бег   I — прыжок   Дважды — рывок"][Trails.option("keys")%3]
 
 func _input(event: InputEvent) -> void:
 	if not touch and event is InputEventScreenTouch:
@@ -415,9 +472,11 @@ func _process(dt: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		if overlay.visible and panel.page == "album":
+		if overlay.visible and panel.page=="extra":
+			show_settings()
+		elif overlay.visible and panel.page == "album":
 			close_album()
-		elif overlay.visible and panel.page in ["settings","map"]:
+		elif overlay.visible and panel.page in ["settings","map","den"]:
 			back()
 		else:
 			toggle_pause()
@@ -432,14 +491,15 @@ func on_primary() -> void:
 	if rotate.visible:
 		return
 	if completed:
-		trail_requested.emit((trail+1) % Trails.NAMES.size())
+		if trail==7: show_den()
+		else: trail_requested.emit(trail+1)
 	elif not active:
 		active = true
 		overlay.hide()
 		sync_controls()
 		primary.release_focus()
 		start_requested.emit()
-		flash(["Родной лес", "Беги по шляпкам грибов!", "Держи прыжок над рекой", "От гриба — к звёздам!"][trail])
+		flash(["Родной лес", "Беги по шляпкам грибов!", "Держи прыжок над рекой", "От гриба — к звёздам!", "Парящие листья подхватят тебя", "Три печати на ветках откроют золотой орех", "На льду тормози заранее", "Собери стайку у древнего дуба"][trail])
 	else:
 		toggle_pause()
 
@@ -479,11 +539,12 @@ func show_result() -> void:
 	pause_button.hide()
 	overlay.show()
 	configure(trail)
-	title.text = "Белочка дома!" if trail==3 else "Тропа пройдена!"
+	title.text = "Белочка дома!" if trail==7 else "Тропа пройдена!"
 	detail.text = Trails.NAMES[trail]+"\nОрехи  %d / %d     ·     %02d:%02d" % [nuts,total,int(elapsed)/60,int(elapsed)%60]
+	if Trails.option("medal%d"%trail): detail.text += "   •   Медаль"
 	if Trails.star(trail):
 		detail.text += "\nЗвезда тропы открыта!"
-	resume.text = "Дальше  ·  " + Trails.NAMES[trail+1] if trail+1 < Trails.NAMES.size() else "К первой тропе"
+	resume.text = "Дальше  ·  " + Trails.NAMES[trail+1] if trail+1 < Trails.NAMES.size() else "В родное дупло"
 	switch_to("summary",resume)
 
 func death_fade() -> void:
@@ -497,3 +558,66 @@ func death_fade() -> void:
 	overlay.show()
 	var tween := create_tween()
 	tween.tween_property(overlay,"color:a",1.0,.65)
+
+func build_den() -> void:
+	place(den,label("Дупло старого дуба",50,"ffe1a6",10),40,12,1080,86)
+	var strip := Panel.new()
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_theme_stylebox_override("panel",style(Color("1b2f32cf"),Color("dfb05f"),2))
+	place(den,strip,93,94,974,85)
+	den_stats = label("",27,"fff8da",7)
+	place(den,den_stats,18,94,1124,84)
+	den_back = button("Назад",back,true)
+	place(den,button("Открытки",read_card,false,23),333,303,236,65)
+	place(den,button("Украшения",decorate,false,23),591,303,236,65)
+	place(den,den_back,36,575,226,80)
+	place(den,button("Цвет ленты",dye),278,575,284,80)
+	place(den,button("Музыка",listen),578,575,220,80)
+	place(den,button("Карта леса",show_map),814,575,312,80)
+
+func show_den() -> void:
+	refresh_den()
+	switch_to("den",den_back)
+
+func refresh_den() -> void:
+	var count := 0
+	var nuts_home := 0
+	for i in 8:
+		count += int(Trails.best(i)>=0)
+		nuts_home += maxi(0,Trails.best(i))
+	den_stats.text = "Запасы  %d / 160     •     Птенцы  %d / 24     •     Листья  %d / 8" % [nuts_home,Trails.count_birds(),Trails.leaf_count()]
+	den_stats.text += "\n"+("Лес снова поёт. Все дома!" if count==8 and Trails.count_birds()==24 else "После грозы гнёзда опустели. Верни птенцов домой!" if not count else "Каждый найденный лист открывает новый цвет ленты")
+	panel.queue_redraw()
+
+func decorate() -> void:
+	var completed_count := 0
+	for i in 8: completed_count += int(Trails.best(i)>=0)
+	if not completed_count:
+		den_stats.text = "Пройди тропу, чтобы зажечь гирлянду"
+		return
+	var style_id := (Trails.option("garland")+1)%mini(4,1+completed_count)
+	Trails.set_option("garland",style_id)
+	den_stats.text = ["Гирлянда снята","Медовые огоньки","Ледяные звёзды","Лесные ягоды"][style_id]
+	panel.queue_redraw()
+
+func read_card() -> void:
+	for j in 4:
+		card_cursor = (card_cursor+1)%4
+		if Trails.option("card%d"%(4+card_cursor)):
+			den_stats.text = Trails.NAMES[4+card_cursor]+"   •   "+["У мельницы ветер пахнет яблоками.","Под старой аркой снова слышно ручей.","На снегу рядом с моими следами ещё три пары.","В окне горит свет. Меня ждут!"][card_cursor]
+			return
+	den_stats.text = "Открытки висят на лианах второй главы"
+
+func dye() -> void:
+	var colors := mini(5,1+Trails.leaf_count())
+	Trails.set_option("dye",(Trails.option("dye")+1)%colors)
+	den_stats.text = "Найди золотой лист на верхней ветке" if colors==1 else "Лента   •   "+["Мята","Рябина","Лаванда","Мёд","Небо"][Trails.option("dye")]
+	panel.queue_redraw()
+
+func listen() -> void:
+	var song := Audio.playing_id
+	for i in 8:
+		song = (song+1)%8
+		if song==0 or Trails.best(song)>=0: break
+	Audio.start_music(song)
+	den_stats.text = "Сейчас играет   •   "+Trails.NAMES[song]

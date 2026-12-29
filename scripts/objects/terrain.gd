@@ -21,7 +21,7 @@ func update_collision() -> void:
 	$Collision.position = size * 0.5
 
 const MEADOW := preload("res://assets/grove/meadow.png")
-const TINTS := [Color.WHITE,Color("ffcc97"),Color("c2f4ff"),Color("bba9ef")]
+const TINTS := [Color.WHITE,Color("ffcc97"),Color("c2f4ff"),Color("bba9ef"),Color("ffc578"),Color("95edcc"),Color("acdafe"),Color("efb0ee")]
 
 func _draw() -> void:
 	var tint := Color.WHITE
@@ -48,3 +48,9 @@ func _draw() -> void:
 	var clear := Color(.035,.025,.12,0.)
 	var corners := PackedVector2Array([Vector2(8,12),Vector2(size.x-8,12),Vector2(size.x-8,size.y-9),Vector2(8,size.y-9)])
 	draw_polygon(corners,PackedColorArray([clear,clear,shade,shade]))
+	if is_inside_tree() and get_parent() and get_parent().get_parent() and get_parent().get_parent().get("trail")==6:
+		draw_line(Vector2(0,1),Vector2(size.x,1),Color("82b8db"),17,true)
+		draw_line(Vector2(0,-4),Vector2(size.x,-4),Color("f2ffff"),12,true)
+		for j in int(size.x/36):
+			var at := Vector2(14+36*j,5)
+			draw_colored_polygon(PackedVector2Array([at,at+Vector2(7,12+fposmod(j*53,24)),at+Vector2(14,0)]),Color("9ee9ff9f"))

@@ -18,9 +18,9 @@ func layout() -> void:
 	var size := get_viewport_rect().size
 	factor = 1.17 if Trails.option("large") else 1.0
 	modulate.a = 1.0 - .25 * mini(2,Trails.option("opacity"))
-	var edge := maxf(size.x*.061,54)
+	var edge := maxf(size.x*.061,54)+Trails.option("inset")*42
 	var x := edge+82*factor
-	var y := size.y-103*factor
+	var y := size.y-103*factor-Trails.option("height")*32
 	var jump := size.x-edge-100*factor
 	if Trails.option("mirror"):
 		jump = edge+100*factor

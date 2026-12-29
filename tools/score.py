@@ -1,4 +1,4 @@
-"""Render four original cyclical miniatures. Python 3, numpy, scipy and ffmpeg."""
+"""Render eight original cyclical miniatures. Python 3, numpy, scipy and ffmpeg."""
 from pathlib import Path
 import numpy as np, subprocess
 from scipy.signal import butter,sosfilt
@@ -36,23 +36,27 @@ for k,(bpm,key,progress,motif) in enumerate([
  (98,2,'01230253',[0,4,7,9,7,4,2,0]),
  (126,5,'20230153',[4,7,12,9,7,4,5,2]),
  (84,0,'15230423',[7,9,12,14,12,7,4,2]),
- (72,-2,'14205123',[9,12,7,4,2,4,0,-3])]):
+ (72,-2,'14205123',[9,12,7,4,2,4,0,-3]),
+ (112,3,'20310453',[12,9,4,7,5,4,2,0]),
+ (94,-3,'51423152',[2,5,9,7,4,0,-1,2]),
+ (81,5,'20351403',[12,14,16,12,7,9,5,4]),
+ (105,2,'01235423',[0,4,7,12,16,14,9,7])]):
     beat=60/bpm
     y=np.zeros((round(R*64*beat),2))
     for bar in range(16):
         c=np.array(chords[int(progress[bar%8])])+key
         s=bar*4*beat
         for j in [0,2]:note(s+j*beat,c[j//2]-12,'bass',.35,2*beat)
-        for j,a in enumerate([[1,2,3,4,1,3,2,3],[1,3,4,3,2,4,3,4],[1,2,4,3,2,1,3,4],[1,4,2,3,1,2,3,4]][k]):
-            if k==3 and j%2:continue
+        for j,a in enumerate([[1,2,3,4,1,3,2,3],[1,3,4,3,2,4,3,4],[1,2,4,3,2,1,3,4],[1,4,2,3,1,2,3,4]][k%4]):
+            if k%4==3 and j%2:continue
             note(s+(j*.5+.065*(j%2))*beat,c[a],'bell' if k>=2 else 'pluck',.19,1.6,(-1)**j*.45)
         if bar%4!=3:
             for j,off in enumerate([0,.75,1.5,2.5]):
                 if j==1 and bar%2: continue
                 p=72+key+motif[(j+4*bar+2*(bar//8))%8]
-                note(s+off*beat,p,'bell' if k==3 or bar%4==2 else 'pipe',.24,(.65 if j<3 else 1.35)*beat,.14)
+                note(s+off*beat,p,'bell' if k%4==3 or bar%4==2 else 'pipe',.24,(.65 if j<3 else 1.35)*beat,.14)
         else:note(s,c[3]+12,'pipe',.22,2*beat)
-        if k in [0,1]:
+        if k in [0,1,4,7]:
             for off in [1,3]:
                 t=np.arange(3600)/R
                 mix(y,s+beat*off,band(t,2600,7000)*np.exp(-35*t)*.08,-.5)
@@ -60,10 +64,10 @@ for k,(bpm,key,progress,motif) in enumerate([
     t=np.arange(12*R)/R
     x=band(t,110,430 if k!=2 else 1900)*(.2+.07*np.sin(np.pi*t/3))
     y=np.column_stack((x,np.roll(x,1800)))
-    for i in range(16 if k==3 else 6):
+    for i in range(16 if k%4==3 else 6):
         a=np.arange(int(.19*R))/R
-        f=(3900 if k==3 else 1750)+rng.uniform(-280,280)
-        sound=np.sin(2*np.pi*(f*a+(65 if k==3 else 2700)*a*a))*np.sin(np.pi*a/.19)**2
-        if k==3:sound*=np.sin(112*a)**4
-        mix(y,i*.75 if k==3 else [1,1.24,1.6,6,6.2,9][i],sound*.055,rng.uniform(-.7,.7))
+        f=(3900 if k%4==3 else 1750)+rng.uniform(-280,280)
+        sound=np.sin(2*np.pi*(f*a+(65 if k%4==3 else 2700)*a*a))*np.sin(np.pi*a/.19)**2
+        if k%4==3:sound*=np.sin(112*a)**4
+        mix(y,i*.75 if k%4==3 else [1,1.24,1.6,6,6.2,9][i],sound*.055,rng.uniform(-.7,.7))
     render('air%d'%k,y)

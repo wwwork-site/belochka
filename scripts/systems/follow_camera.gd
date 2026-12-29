@@ -32,7 +32,7 @@ func frame_landings(dt: float, calm: bool) -> void:
 	var rise := maxf(0.0,-player.velocity.y)
 	# Look ahead by the remaining ballistic rise, capped to avoid abrupt changes.
 	var predicted := feet-minf(145.0,rise*rise/(2.0*player.gravity))
-	var lower_bound := floor_y+136.0
+	var lower_bound := floor_y+155.0
 	var aim_bottom := lower_bound + 128.0*smoothstep(225,435,feet)
 	var base := maxf(780.0,screen_h)
 	var desired := maxf(base,lower_bound-predicted+210.0)
@@ -61,13 +61,13 @@ func _physics_process(dt: float) -> void:
 		still = 0.0
 	else:
 		still += dt
-	var forward := minf(half.x*.23,170.0) if not calm else 85.0
+	var forward := minf(half.x*.28,140.0+absf(velocity.x)*.14) if not calm else 85.0
 	var aim := lerpf(forward,46.0,smoothstep(.32,1.1,still))
 	look_ahead = lerpf(look_ahead,intent*aim,1.0-exp(-3.7*dt))
 	var aim_x := player.global_position.x + look_ahead
 	global_position.x = clampf(lerpf(global_position.x,aim_x,1.0-exp(-11.5*dt)),half.x,world_end-half.x)
 	trauma = maxf(0,trauma-dt*3.8)
-	offset = Vector2.ZERO if calm else Vector2(sin(clock*63),cos(clock*79))*trauma*trauma*4.0
+	offset = Vector2.ZERO if calm or Trails.option("shake") else Vector2(sin(clock*63),cos(clock*79))*trauma*trauma*4.0
 
 func shake(amount: float) -> void:
 	trauma = minf(1.0,trauma+amount)

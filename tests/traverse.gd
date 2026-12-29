@@ -90,7 +90,7 @@ func end_test(code: int) -> void:
 	for voice in Audio.voices:
 		voice.stop()
 	Audio.music.stop()
-	Audio.ambient.stop()
+	Audio.ambient.stop(); Audio.pulse.stop()
 	OS.delay_msec(120)
 	for i in range(4):
 		await get_tree().process_frame

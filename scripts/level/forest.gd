@@ -8,6 +8,7 @@ var trail: int
 var contrast := -1
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	trail = get_parent().trail
 	grade.shader = preload("res://assets/grove/day.gdshader")
 	grade.set_shader_parameter("trail",trail)
@@ -41,4 +42,4 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	if view.has_area():
-		draw_texture_rect(VALLEY,view.grow(1.0),false)
+		draw_texture_rect(preload("res://assets/grove/seasons.png") if trail>=4 else VALLEY,view.grow(1.0),false)
